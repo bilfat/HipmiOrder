@@ -232,13 +232,18 @@ export function AdminShell({ initialUser, children }: AdminShellProps) {
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setMenuState({ open: false, path: pathname });
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [mobileMenuOpen, pathname]);
 
   const handleLogout = async () => {
@@ -290,18 +295,63 @@ export function AdminShell({ initialUser, children }: AdminShellProps) {
                 {mobileMenuOpen ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
               </button>
             </div>
+          </GlassSurface>
+        </header>
 
-            <AnimatePresence initial={false}>
-              {mobileMenuOpen && (
-                <motion.nav
-                  id={mobileDrawerId}
-                  aria-label="Menu sidebar admin seluler"
-                  initial={reduce ? false : { opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={reduce ? undefined : { opacity: 0, height: 0 }}
-                  transition={{ duration: reduce ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="mt-3 max-h-[75dvh] overflow-y-auto border-t border-[var(--border)] pt-3"
-                >
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <div className="fixed inset-0 z-40 flex lg:hidden" role="presentation">
+              <motion.div
+                aria-hidden
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: reduce ? 0 : 0.16 }}
+                onClick={() => setMobileMenuOpen(false)}
+                className="fixed inset-0 bg-[#321018]/28 backdrop-blur-[2px]"
+              />
+              <motion.aside
+                id={mobileDrawerId}
+                aria-label="Sidebar admin seluler"
+                initial={reduce ? false : { x: '-100%' }}
+                animate={{ x: 0 }}
+                exit={reduce ? undefined : { x: '-100%' }}
+                transition={{ duration: reduce ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+                className="relative z-10 flex h-full w-[min(82vw,18.5rem)] flex-col overflow-y-auto border-r border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-modal)]"
+              >
+                <div className="mb-5 flex items-center justify-between gap-2">
+                  <Link
+                    href="/"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex min-w-0 items-center gap-2.5 rounded-[14px] px-1.5 py-1 cursor-pointer"
+                  >
+                    <Image
+                      src="/brand/logo_arthakarsa.png"
+                      alt="Logo ARTHAKARSA"
+                      width={34}
+                      height={34}
+                      className="size-8 shrink-0 object-contain"
+                    />
+                    <div className="min-w-0 leading-tight">
+                      <span className="font-editorial block truncate text-[15px] font-bold tracking-tight text-[var(--brand-deep)]">
+                        ARTHAKARSA
+                      </span>
+                      <span className="block truncate text-[10.5px] font-medium text-[var(--muted)]">
+                        Admin Console
+                      </span>
+                    </div>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setMobileMenuOpen(false)}
+                    aria-label="Tutup sidebar admin"
+                    className="grid size-10 shrink-0 place-items-center rounded-full text-[var(--muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--text)] cursor-pointer"
+                  >
+                    <X size={18} aria-hidden />
+                  </button>
+                </div>
+
+                <nav aria-label="Menu sidebar admin seluler" className="flex-1">
                   <SidebarNavContent
                     user={initialUser}
                     pathname={pathname}
@@ -310,11 +360,11 @@ export function AdminShell({ initialUser, children }: AdminShellProps) {
                     onLogout={handleLogout}
                     loggingOut={loggingOut}
                   />
-                </motion.nav>
-              )}
-            </AnimatePresence>
-          </GlassSurface>
-        </header>
+                </nav>
+              </motion.aside>
+            </div>
+          )}
+        </AnimatePresence>
 
         <div className="flex flex-col gap-5 lg:h-full lg:flex-row lg:items-stretch lg:gap-6">
           <aside
