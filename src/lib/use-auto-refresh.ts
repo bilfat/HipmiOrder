@@ -43,3 +43,4 @@ export function useAutoRefresh(
     };
   }, [intervalMs, paused]);
 }
+

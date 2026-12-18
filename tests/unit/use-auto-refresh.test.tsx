@@ -62,3 +62,4 @@ describe('useAutoRefresh', () => {
     expect(onTick).toHaveBeenCalledTimes(3);
   });
 });
+
