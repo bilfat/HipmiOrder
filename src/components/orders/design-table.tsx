@@ -51,7 +51,7 @@ export function DesignTable({ items, onCheckResult }: DesignTableProps) {
                   onClick={() => handleCopyId(row.id_design)}
                   aria-label={`Salin ID ${row.id_design}`}
                   title="Salin ID penuh"
-                  className="grid size-7 place-items-center rounded-md text-[var(--muted)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)] cursor-pointer"
+                  className="grid size-9 sm:size-8 place-items-center rounded-md text-[var(--muted)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)] cursor-pointer"
                 >
                   {copiedId === row.id_design ? (
                     <Check size={13} aria-hidden />

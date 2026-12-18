@@ -1,8 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
-import { ArrowLeft, History, RefreshCw } from 'lucide-react';
+import { History, RefreshCw } from 'lucide-react';
 import { ACTIVITY_PAGE_SIZE } from '@/lib/constants';
 import { formatWibDateTime } from '@/lib/time';
 import type { PaginationMeta } from '@/types/api';
@@ -84,16 +83,9 @@ export function SuperActivityClient() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Link href="/admin/super">
-            <SecondaryButton size="sm" icon={<ArrowLeft size={15} />}>
-              Kembali
-            </SecondaryButton>
-          </Link>
-          <h1 className="font-editorial text-[24px] sm:text-[26px] font-semibold text-[var(--text)]">
-            Log Aktivitas Admin
-          </h1>
-        </div>
+        <h1 className="font-editorial text-[24px] sm:text-[26px] font-semibold text-[var(--text)]">
+          Log Aktivitas Admin
+        </h1>
       </div>
 
       <section className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--surface-raised)] shadow-[var(--shadow-card)]">

@@ -54,7 +54,7 @@ export function BroadcastTable({ items, onCheckDetail }: BroadcastTableProps) {
                   onClick={() => handleCopyId(row.id_bc)}
                   aria-label={`Salin ID ${row.id_bc}`}
                   title="Salin ID penuh"
-                  className="grid size-7 place-items-center rounded-md text-[var(--muted)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)] cursor-pointer"
+                  className="grid size-9 sm:size-8 place-items-center rounded-md text-[var(--muted)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)] cursor-pointer"
                 >
                   {copiedId === row.id_bc ? (
                     <Check size={13} aria-hidden />

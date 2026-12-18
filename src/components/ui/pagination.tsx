@@ -28,7 +28,7 @@ export function Pagination({
       <p className="text-[12px] text-[var(--muted)] tabular-nums">
         Menampilkan {start}–{end} dari {totalItems} pengajuan
       </p>
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         <SecondaryButton
           size="sm"
           disabled={page <= 1}

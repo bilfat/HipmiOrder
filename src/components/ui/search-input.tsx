@@ -37,7 +37,7 @@ export function SearchInput({
           type="button"
           onClick={() => onChange('')}
           aria-label="Bersihkan pencarian"
-          className="absolute right-2 top-1/2 -translate-y-1/2 grid size-7 place-items-center rounded-full text-[var(--muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--text)] cursor-pointer"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 grid size-9 sm:size-8 place-items-center rounded-full text-[var(--muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--text)] cursor-pointer"
         >
           <X size={14} aria-hidden />
         </button>

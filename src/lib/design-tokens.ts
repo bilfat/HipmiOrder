@@ -10,7 +10,7 @@ export const DESIGN_TOKENS = {
   border: '#E6DFD6',
   borderStrong: '#D1C5BD',
   text: '#292524',
-  muted: '#746C67',
+  muted: '#635B56',
   focus: '#8F4657',
 } as const;
 
