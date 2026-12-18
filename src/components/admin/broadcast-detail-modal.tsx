@@ -23,20 +23,23 @@ export interface AdminBroadcastOrder extends BcOrderRow {
 
 interface BroadcastDetailModalProps {
   order: AdminBroadcastOrder | null;
+  initialMode?: 'view' | 'reschedule' | 'reject';
   onClose: () => void;
   onUpdated: () => void;
 }
 
 export function BroadcastDetailModal({
   order,
+  initialMode = 'view',
   onClose,
   onUpdated,
 }: BroadcastDetailModalProps) {
   if (!order) return null;
   return (
     <BroadcastDetailModalInner
-      key={`${order.id_bc}-${order.status}-${order.version}`}
+      key={`${order.id_bc}-${order.status}-${order.version}-${initialMode}`}
       order={order}
+      initialMode={initialMode}
       onClose={onClose}
       onUpdated={onUpdated}
     />
@@ -45,17 +48,19 @@ export function BroadcastDetailModal({
 
 function BroadcastDetailModalInner({
   order,
+  initialMode,
   onClose,
   onUpdated,
 }: {
   order: AdminBroadcastOrder;
+  initialMode: 'view' | 'reschedule' | 'reject';
   onClose: () => void;
   onUpdated: () => void;
 }) {
   const { showToast } = useToast();
 
   const [copiedText, setCopiedText] = useState(false);
-  const [mode, setMode] = useState<'view' | 'reschedule' | 'reject'>('view');
+  const [mode, setMode] = useState<'view' | 'reschedule' | 'reject'>(initialMode);
   const [confirmAction, setConfirmAction] = useState<'ACC' | 'Published' | 'Rejected' | null>(null);
 
   const [tanggalFinal, setTanggalFinal] = useState(order.tanggal_final ?? order.tanggal_request);

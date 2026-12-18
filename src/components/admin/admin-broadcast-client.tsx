@@ -3,8 +3,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   CalendarClock,
+  Check,
+  CircleX,
   ClipboardCheck,
   ClipboardList,
+  Copy,
+  ExternalLink,
   Eye,
   Layers,
   RefreshCw,
@@ -12,11 +16,12 @@ import {
 } from 'lucide-react';
 import { BC_CATEGORIES, PAGE_SIZE } from '@/lib/constants';
 import { formatWibDateTime } from '@/lib/time';
+import { parseSafeHttpsUrl } from '@/lib/url';
 import { useAutoRefresh } from '@/lib/use-auto-refresh';
 import type { PaginationMeta, PublicBroadcastStats } from '@/types/api';
 import { ScheduleDisplay } from '@/components/orders/schedule-display';
 import { OverdueBadge, StatusBadge, UrgentBadge } from '@/components/ui/badge';
-import { SecondaryButton } from '@/components/ui/button';
+import { DangerButton, PrimaryButton, SecondaryButton } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { FilterSelect } from '@/components/ui/filter-select';
@@ -25,11 +30,13 @@ import { ResponsiveTable } from '@/components/ui/responsive-table';
 import { SearchInput } from '@/components/ui/search-input';
 import { StatCardsSkeleton, TableSkeleton } from '@/components/ui/skeleton';
 import { StatCard } from '@/components/ui/stat-card';
+import { useToast } from '@/components/ui/toast';
 import { BroadcastDetailModal, type AdminBroadcastOrder } from './broadcast-detail-modal';
 
 type BroadcastTab = 'review' | 'antrean' | 'riwayat';
 
 export function AdminBroadcastClient() {
+  const { showToast } = useToast();
   const [tab, setTab] = useState<BroadcastTab>('review');
   const [stats, setStats] = useState<PublicBroadcastStats | null>(null);
   const [items, setItems] = useState<AdminBroadcastOrder[]>([]);
@@ -51,7 +58,12 @@ export function AdminBroadcastClient() {
   const [fetching, setFetching] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
-  const [selectedOrder, setSelectedOrder] = useState<AdminBroadcastOrder | null>(null);
+  const [modalState, setModalState] = useState<{
+    order: AdminBroadcastOrder;
+    mode: 'view' | 'reschedule' | 'reject';
+  } | null>(null);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -72,8 +84,50 @@ export function AdminBroadcastClient() {
 
   useAutoRefresh(triggerSilentReload, {
     intervalMs: 10_000,
-    paused: Boolean(selectedOrder),
+    paused: Boolean(modalState) || Boolean(updatingId),
   });
+
+  const handleCopyBc = async (row: AdminBroadcastOrder) => {
+    try {
+      await navigator.clipboard.writeText(row.isi_bc);
+      setCopiedId(row.id_bc);
+      window.setTimeout(() => setCopiedId(null), 1600);
+    } catch {
+      showToast('Gagal menyalin isi broadcast.', 'error');
+    }
+  };
+
+  const handleQuickAction = async (row: AdminBroadcastOrder, action: 'ACC' | 'Published') => {
+    setUpdatingId(row.id_bc);
+    try {
+      const res = await fetch(`/api/admin/broadcast/${encodeURIComponent(row.id_bc)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          version: row.version,
+          action,
+          tanggalFinal: null,
+          jamFinal: null,
+          pesanKePengaju: null,
+          catatanAdmin: row.catatan_admin,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        showToast(json.message ?? 'Gagal memperbarui status broadcast.', 'error');
+        if (action === 'ACC' && json.code === 'SLOT_CONFLICT') {
+          setModalState({ order: row, mode: 'reschedule' });
+        }
+        return;
+      }
+      showToast(`Order ${row.id_bc} berhasil diperbarui (${action}).`);
+      triggerReload();
+    } catch {
+      showToast('Koneksi bermasalah saat memperbarui status.', 'error');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -256,65 +310,172 @@ export function AdminBroadcastClient() {
             <ResponsiveTable caption="Daftar internal Order Broadcast" tableVariant="admin-broadcast">
               <thead>
                 <tr>
-                  <th scope="col">ID</th>
+                  <th scope="col">ID &amp; Diajukan</th>
                   <th scope="col">Pengirim</th>
                   <th scope="col">NIM</th>
                   <th scope="col">Event/Proker</th>
                   <th scope="col">Jenis</th>
+                  <th scope="col">Isi Broadcast</th>
+                  <th scope="col">Link Poster</th>
                   <th scope="col">Jadwal Usulan</th>
                   <th scope="col">Jadwal Final</th>
-                  <th scope="col">Status</th>
+                  <th scope="col">Status &amp; Catatan</th>
                   <th scope="col">Aksi</th>
                 </tr>
               </thead>
               <tbody>
-                {items.map((row) => (
-                  <tr key={row.id_bc}>
-                    <td className="font-mono text-[12px] font-medium text-[var(--brand)] whitespace-nowrap">
-                      {row.id_bc}
-                    </td>
-                    <td className="whitespace-nowrap font-medium text-[var(--text)]">
-                      {row.nama_pengirim}
-                    </td>
-                    <td className="font-mono text-[12px] text-[var(--muted)] tabular-nums whitespace-nowrap">
-                      {row.nim}
-                    </td>
-                    <td className="event-cell font-medium text-[var(--text)]">{row.nama_event}</td>
-                    <td className="whitespace-nowrap">
-                      <div className="flex flex-col items-start gap-1">
-                        <span>{row.jenis_bc}</span>
-                        {row.urgent && <UrgentBadge />}
-                      </div>
-                    </td>
-                    <td className="whitespace-nowrap text-[12.5px] text-[var(--muted)]">
-                      {formatWibDateTime(row.tanggal_request, row.jam_request)}
-                    </td>
-                    <td className="whitespace-nowrap">
-                      <div className="flex flex-col items-start gap-1">
-                        <ScheduleDisplay
-                          status={row.status}
-                          tanggalRequest={row.tanggal_request}
-                          jamRequest={row.jam_request}
-                          tanggalFinal={row.tanggal_final}
-                          jamFinal={row.jam_final}
-                        />
-                        {row.isPastDue && <OverdueBadge label="Jadwal terlewat" />}
-                      </div>
-                    </td>
-                    <td>
-                      <StatusBadge status={row.status} />
-                    </td>
-                    <td className="whitespace-nowrap">
-                      <SecondaryButton
-                        size="sm"
-                        onClick={() => setSelectedOrder(row)}
-                        icon={<Eye size={14} />}
-                      >
-                        Detail / Proses
-                      </SecondaryButton>
-                    </td>
-                  </tr>
-                ))}
+                {items.map((row) => {
+                  const safePoster = row.poster_url ? parseSafeHttpsUrl(row.poster_url) : null;
+                  const isRowUpdating = updatingId === row.id_bc;
+                  const isTerminal = row.status === 'Published' || row.status === 'Rejected';
+
+                  return (
+                    <tr key={row.id_bc}>
+                      <td className="whitespace-nowrap">
+                        <div className="font-mono text-[12px] font-medium text-[var(--brand)]">
+                          {row.id_bc}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-[var(--muted)]">
+                          {formatWibDateTime(row.created_at)}
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap font-medium text-[var(--text)]">
+                        {row.nama_pengirim}
+                      </td>
+                      <td className="font-mono text-[12px] text-[var(--muted)] tabular-nums whitespace-nowrap">
+                        {row.nim}
+                      </td>
+                      <td className="event-cell font-medium text-[var(--text)]">{row.nama_event}</td>
+                      <td className="whitespace-nowrap">
+                        <div className="flex flex-col items-start gap-1">
+                          <span>{row.jenis_bc}</span>
+                          {row.urgent && <UrgentBadge />}
+                        </div>
+                      </td>
+                      <td className="min-w-[240px] max-w-[340px]">
+                        <div className="space-y-1.5">
+                          <p className="whitespace-pre-wrap text-[12.5px] leading-relaxed text-[var(--text)] [overflow-wrap:anywhere]">
+                            {row.isi_bc}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyBc(row)}
+                            className="inline-flex min-h-8 items-center gap-1 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[11.5px] font-medium text-[var(--text)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)] cursor-pointer"
+                          >
+                            {copiedId === row.id_bc ? (
+                              <>
+                                <Check size={12} aria-hidden />
+                                <span>Tersalin</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy size={12} aria-hidden />
+                                <span>Salin Isi</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </td>
+                      <td className="max-w-[180px]">
+                        {safePoster ? (
+                          <a
+                            href={safePoster}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--brand)] underline underline-offset-2 [overflow-wrap:anywhere] hover:text-[var(--brand-deep)]"
+                          >
+                            <ExternalLink size={12} className="shrink-0" aria-hidden />
+                            <span className="truncate max-w-[145px]">Lihat Poster</span>
+                          </a>
+                        ) : (
+                          <span className="text-[12px] text-[var(--muted)]">-</span>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap text-[12.5px] text-[var(--muted)]">
+                        {formatWibDateTime(row.tanggal_request, row.jam_request)}
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <div className="flex flex-col items-start gap-1">
+                          <ScheduleDisplay
+                            status={row.status}
+                            tanggalRequest={row.tanggal_request}
+                            jamRequest={row.jam_request}
+                            tanggalFinal={row.tanggal_final}
+                            jamFinal={row.jam_final}
+                          />
+                          {row.isPastDue && <OverdueBadge label="Jadwal terlewat" />}
+                        </div>
+                      </td>
+                      <td className="min-w-[160px] max-w-[230px]">
+                        <div className="space-y-1">
+                          <StatusBadge status={row.status} />
+                          {row.pesan_ke_pengaju && (
+                            <p className="whitespace-pre-wrap text-[11.5px] text-[var(--muted)] [overflow-wrap:anywhere]">
+                              Pesan: {row.pesan_ke_pengaju}
+                            </p>
+                          )}
+                          {row.catatan_admin && (
+                            <p className="whitespace-pre-wrap text-[11.5px] text-[var(--muted)] [overflow-wrap:anywhere]">
+                              Catatan: {row.catatan_admin}
+                            </p>
+                          )}
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {row.status === 'Review' && (
+                            <PrimaryButton
+                              size="sm"
+                              loading={isRowUpdating}
+                              onClick={() => handleQuickAction(row, 'ACC')}
+                              icon={<Check size={13} />}
+                            >
+                              ACC
+                            </PrimaryButton>
+                          )}
+                          {(row.status === 'ACC' || row.status === 'Reschedule') && (
+                            <PrimaryButton
+                              size="sm"
+                              loading={isRowUpdating}
+                              onClick={() => handleQuickAction(row, 'Published')}
+                              icon={<Send size={13} />}
+                            >
+                              Published
+                            </PrimaryButton>
+                          )}
+                          {!isTerminal && (
+                            <>
+                              <SecondaryButton
+                                size="sm"
+                                disabled={isRowUpdating}
+                                onClick={() => setModalState({ order: row, mode: 'reschedule' })}
+                                icon={<CalendarClock size={13} />}
+                              >
+                                Reschedule
+                              </SecondaryButton>
+                              <DangerButton
+                                size="sm"
+                                disabled={isRowUpdating}
+                                onClick={() => setModalState({ order: row, mode: 'reject' })}
+                                icon={<CircleX size={13} />}
+                              >
+                                Tolak
+                              </DangerButton>
+                            </>
+                          )}
+                          <SecondaryButton
+                            size="sm"
+                            disabled={isRowUpdating}
+                            onClick={() => setModalState({ order: row, mode: 'view' })}
+                            icon={<Eye size={14} />}
+                          >
+                            Detail
+                          </SecondaryButton>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </ResponsiveTable>
             <Pagination
@@ -329,8 +490,9 @@ export function AdminBroadcastClient() {
       </section>
 
       <BroadcastDetailModal
-        order={selectedOrder}
-        onClose={() => setSelectedOrder(null)}
+        order={modalState?.order ?? null}
+        initialMode={modalState?.mode ?? 'view'}
+        onClose={() => setModalState(null)}
         onUpdated={triggerReload}
       />
     </div>

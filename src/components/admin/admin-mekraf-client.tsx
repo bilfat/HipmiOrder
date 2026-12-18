@@ -6,16 +6,19 @@ import {
   CircleDashed,
   ClipboardList,
   Clock3,
+  ExternalLink,
   Eye,
   Layers,
+  Play,
   RefreshCw,
 } from 'lucide-react';
 import { DESIGN_STATUSES, PAGE_SIZE } from '@/lib/constants';
-import { formatWibDate } from '@/lib/time';
+import { formatWibDate, formatWibDateTime } from '@/lib/time';
+import { parseSafeHttpsUrl } from '@/lib/url';
 import { useAutoRefresh } from '@/lib/use-auto-refresh';
 import type { PaginationMeta } from '@/types/api';
 import { OverdueBadge, StatusBadge } from '@/components/ui/badge';
-import { SecondaryButton } from '@/components/ui/button';
+import { PrimaryButton, SecondaryButton } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { FilterSelect } from '@/components/ui/filter-select';
@@ -24,7 +27,12 @@ import { ResponsiveTable } from '@/components/ui/responsive-table';
 import { SearchInput } from '@/components/ui/search-input';
 import { StatCardsSkeleton, TableSkeleton } from '@/components/ui/skeleton';
 import { StatCard } from '@/components/ui/stat-card';
-import { DesignDetailModal, type AdminDesignOrder } from './design-detail-modal';
+import { useToast } from '@/components/ui/toast';
+import {
+  DesignCompleteModal,
+  DesignDetailModal,
+  type AdminDesignOrder,
+} from './design-detail-modal';
 
 interface AdminMekrafStats {
   total: number;
@@ -35,6 +43,7 @@ interface AdminMekrafStats {
 }
 
 export function AdminMekrafClient() {
+  const { showToast } = useToast();
   const [stats, setStats] = useState<AdminMekrafStats | null>(null);
   const [items, setItems] = useState<AdminDesignOrder[]>([]);
   const [pagination, setPagination] = useState<PaginationMeta>({
@@ -54,6 +63,8 @@ export function AdminMekrafClient() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
   const [selectedOrder, setSelectedOrder] = useState<AdminDesignOrder | null>(null);
+  const [completeOrder, setCompleteOrder] = useState<AdminDesignOrder | null>(null);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -74,8 +85,34 @@ export function AdminMekrafClient() {
 
   useAutoRefresh(triggerSilentReload, {
     intervalMs: 10_000,
-    paused: Boolean(selectedOrder),
+    paused: Boolean(selectedOrder) || Boolean(completeOrder) || Boolean(updatingId),
   });
+
+  const handleQuickOnProgress = async (row: AdminDesignOrder) => {
+    setUpdatingId(row.id_design);
+    try {
+      const res = await fetch(`/api/admin/mekraf/${encodeURIComponent(row.id_design)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          version: row.version,
+          status: 'On Progress',
+          catatanAdmin: row.catatan_admin,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        showToast(json.message ?? 'Gagal memperbarui status order.', 'error');
+        return;
+      }
+      showToast(`Order ${row.id_design} dipindahkan ke On Progress.`);
+      triggerReload();
+    } catch {
+      showToast('Koneksi bermasalah saat memperbarui status.', 'error');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -198,50 +235,128 @@ export function AdminMekrafClient() {
             <ResponsiveTable caption="Daftar internal Order Mekraf" tableVariant="admin-design">
               <thead>
                 <tr>
-                  <th scope="col">ID</th>
+                  <th scope="col">ID &amp; Diajukan</th>
                   <th scope="col">Pengaju</th>
                   <th scope="col">NIM</th>
                   <th scope="col">Kompartemen</th>
                   <th scope="col">Event</th>
+                  <th scope="col">Brief / Deskripsi</th>
+                  <th scope="col">Link Referensi</th>
                   <th scope="col">Deadline</th>
                   <th scope="col">Status</th>
+                  <th scope="col">Hasil &amp; Catatan</th>
                   <th scope="col">Aksi</th>
                 </tr>
               </thead>
               <tbody>
-                {items.map((row) => (
-                  <tr key={row.id_design}>
-                    <td className="font-mono text-[12px] font-medium text-[var(--brand)] whitespace-nowrap">
-                      {row.id_design}
-                    </td>
-                    <td className="whitespace-nowrap font-medium text-[var(--text)]">{row.nama}</td>
-                    <td className="font-mono text-[12px] text-[var(--muted)] tabular-nums whitespace-nowrap">
-                      {row.nim}
-                    </td>
-                    <td className="whitespace-nowrap text-[var(--text)]">{row.kompartemen}</td>
-                    <td className="event-cell font-medium text-[var(--text)]">{row.nama_event}</td>
-                    <td className="whitespace-nowrap">
-                      <div className="flex flex-col items-start gap-1">
-                        <span className="text-[12.5px] text-[var(--text)]">
-                          {formatWibDate(row.deadline)}
-                        </span>
-                        {row.isOverdue && <OverdueBadge />}
-                      </div>
-                    </td>
-                    <td>
-                      <StatusBadge status={row.status} />
-                    </td>
-                    <td className="whitespace-nowrap">
-                      <SecondaryButton
-                        size="sm"
-                        onClick={() => setSelectedOrder(row)}
-                        icon={<Eye size={14} />}
-                      >
-                        Detail / Update
-                      </SecondaryButton>
-                    </td>
-                  </tr>
-                ))}
+                {items.map((row) => {
+                  const safeRef = row.referensi_url ? parseSafeHttpsUrl(row.referensi_url) : null;
+                  const safeResult = row.hasil_design_url
+                    ? parseSafeHttpsUrl(row.hasil_design_url)
+                    : null;
+                  const isRowUpdating = updatingId === row.id_design;
+
+                  return (
+                    <tr key={row.id_design}>
+                      <td className="whitespace-nowrap">
+                        <div className="font-mono text-[12px] font-medium text-[var(--brand)]">
+                          {row.id_design}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-[var(--muted)]">
+                          {formatWibDateTime(row.created_at)}
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap font-medium text-[var(--text)]">{row.nama}</td>
+                      <td className="font-mono text-[12px] text-[var(--muted)] tabular-nums whitespace-nowrap">
+                        {row.nim}
+                      </td>
+                      <td className="whitespace-nowrap text-[var(--text)]">{row.kompartemen}</td>
+                      <td className="event-cell font-medium text-[var(--text)]">{row.nama_event}</td>
+                      <td className="min-w-[220px] max-w-[320px] whitespace-pre-wrap text-[12.5px] leading-relaxed text-[var(--text)] [overflow-wrap:anywhere]">
+                        {row.deskripsi}
+                      </td>
+                      <td className="max-w-[200px]">
+                        {safeRef ? (
+                          <a
+                            href={safeRef}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--brand)] underline underline-offset-2 [overflow-wrap:anywhere] hover:text-[var(--brand-deep)]"
+                          >
+                            <ExternalLink size={12} className="shrink-0" aria-hidden />
+                            <span className="truncate max-w-[165px]">Buka Referensi</span>
+                          </a>
+                        ) : (
+                          <span className="text-[12px] text-[var(--muted)]">-</span>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <div className="flex flex-col items-start gap-1">
+                          <span className="text-[12.5px] text-[var(--text)]">
+                            {formatWibDate(row.deadline)}
+                          </span>
+                          {row.isOverdue && <OverdueBadge />}
+                        </div>
+                      </td>
+                      <td>
+                        <StatusBadge status={row.status} />
+                      </td>
+                      <td className="min-w-[180px] max-w-[240px]">
+                        <div className="space-y-1 text-[12px]">
+                          {safeResult ? (
+                            <a
+                              href={safeResult}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 font-medium text-[#22673B] underline underline-offset-2 [overflow-wrap:anywhere]"
+                            >
+                              <ExternalLink size={12} className="shrink-0" aria-hidden />
+                              <span className="truncate max-w-[180px]">Link Hasil</span>
+                            </a>
+                          ) : (
+                            <span className="text-[var(--muted)]">-</span>
+                          )}
+                          {row.catatan_admin && (
+                            <p className="whitespace-pre-wrap text-[11.5px] text-[var(--muted)] [overflow-wrap:anywhere]">
+                              Catatan: {row.catatan_admin}
+                            </p>
+                          )}
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          {row.status === 'Pending' && (
+                            <PrimaryButton
+                              size="sm"
+                              loading={isRowUpdating}
+                              onClick={() => handleQuickOnProgress(row)}
+                              icon={<Play size={13} />}
+                            >
+                              On Progress
+                            </PrimaryButton>
+                          )}
+                          {row.status === 'On Progress' && (
+                            <PrimaryButton
+                              size="sm"
+                              onClick={() => setCompleteOrder(row)}
+                              icon={<CircleCheck size={13} />}
+                            >
+                              Selesai
+                            </PrimaryButton>
+                          )}
+                          <SecondaryButton
+                            size="sm"
+                            disabled={isRowUpdating}
+                            onClick={() => setSelectedOrder(row)}
+                            icon={<Eye size={14} />}
+                          >
+                            Detail
+                          </SecondaryButton>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </ResponsiveTable>
             <Pagination
@@ -258,6 +373,12 @@ export function AdminMekrafClient() {
       <DesignDetailModal
         order={selectedOrder}
         onClose={() => setSelectedOrder(null)}
+        onUpdated={triggerReload}
+      />
+
+      <DesignCompleteModal
+        order={completeOrder}
+        onClose={() => setCompleteOrder(null)}
         onUpdated={triggerReload}
       />
     </div>

@@ -10,6 +10,8 @@ vi.mock('next/navigation', () => ({
 }));
 
 import { LoginForm } from '@/components/forms/login-form';
+import { AdminBroadcastClient } from '@/components/admin/admin-broadcast-client';
+import { AdminMekrafClient } from '@/components/admin/admin-mekraf-client';
 import { DesignDetailModal } from '@/components/admin/design-detail-modal';
 import { BroadcastDetailModal } from '@/components/admin/broadcast-detail-modal';
 import { SuperUsersClient } from '@/components/admin/super-users-client';
@@ -267,5 +269,196 @@ describe('admin UI flows', () => {
     expect(
       await screen.findByDisplayValue('https://supabase.co/auth/v1/verify?token=ONE_TIME_LINK')
     ).toBeInTheDocument();
+  });
+
+  it('AdminMekrafClient displays full submitter data in table, transitions Pending -> On Progress directly, and opens link modal for Selesai', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          success: true,
+          data: {
+            stats: { total: 2, pending: 1, onProgress: 1, selesai: 0, overdue: 0 },
+            pagination: { page: 1, pageSize: 50, totalItems: 2, totalPages: 1 },
+            items: [
+              {
+                id_design: 'DSG-1',
+                created_at: '2026-12-18T05:00:00Z',
+                nama: 'Sari',
+                nim: '1101220001',
+                kompartemen_id: 'k-1',
+                kompartemen: 'PSDM',
+                nama_event: 'Latihan Kepemimpinan',
+                referensi_url: 'https://canva.com/ref-lk',
+                deskripsi: 'Brief poster LK maroon ukuran A3.',
+                deadline: '2026-12-25',
+                status: 'Pending',
+                hasil_design_url: null,
+                catatan_admin: null,
+                updated_by: null,
+                updated_at: '2026-12-18T05:00:00Z',
+                version: 1,
+                isOverdue: false,
+              },
+              {
+                id_design: 'DSG-2',
+                created_at: '2026-12-18T06:00:00Z',
+                nama: 'Budi',
+                nim: '1101220002',
+                kompartemen_id: 'k-2',
+                kompartemen: 'Medkraf',
+                nama_event: 'Rapat Kerja',
+                referensi_url: null,
+                deskripsi: 'Feed IG 1080x1350.',
+                deadline: '2026-12-26',
+                status: 'On Progress',
+                hasil_design_url: null,
+                catatan_admin: null,
+                updated_by: null,
+                updated_at: '2026-12-18T06:00:00Z',
+                version: 2,
+                isOverdue: false,
+              },
+            ],
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ success: true, data: {} }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          success: true,
+          data: {
+            stats: { total: 2, pending: 0, onProgress: 2, selesai: 0, overdue: 0 },
+            pagination: { page: 1, pageSize: 50, totalItems: 2, totalPages: 1 },
+            items: [],
+          },
+        }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<AdminMekrafClient />);
+
+    expect(await screen.findByText('Brief poster LK maroon ukuran A3.')).toBeInTheDocument();
+    expect(screen.getByText('Feed IG 1080x1350.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Buka Referensi/i })).toHaveAttribute(
+      'href',
+      'https://canva.com/ref-lk'
+    );
+
+    // Click direct On Progress button (no modal)
+    fireEvent.click(screen.getByRole('button', { name: /^On Progress$/i }));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/admin/mekraf/DSG-1',
+        expect.objectContaining({
+          method: 'PATCH',
+          body: JSON.stringify({
+            version: 1,
+            status: 'On Progress',
+            catatanAdmin: null,
+          }),
+        })
+      )
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // Click Selesai button -> opens Link Hasil Desain modal
+    fireEvent.click(screen.getByRole('button', { name: /^Selesai$/i }));
+    expect(await screen.findByRole('dialog', { name: /Selesaikan Order DSG-2/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Link Hasil Desain \(HTTPS\)/i)).toBeInTheDocument();
+  });
+
+  it('AdminBroadcastClient displays full submitter data in table and supports direct ACC without modal', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          success: true,
+          data: {
+            stats: { total: 1, review: 1, antrean: 0, published: 0 },
+            pagination: { page: 1, pageSize: 50, totalItems: 1, totalPages: 1 },
+            items: [
+              {
+                id_bc: 'BC-9',
+                created_at: '2026-12-18T05:00:00Z',
+                nama_pengirim: 'Tari',
+                nim: '1101220099',
+                nama_event: 'Webinar Nasional',
+                jenis_bc: 'Publikasi Event',
+                tanggal_request: '2099-12-25',
+                jam_request: '12:00',
+                urgent: false,
+                poster_url: 'https://drive.google.com/poster-9',
+                isi_bc: 'Yuk daftar Webinar Nasional HIPMI!',
+                status: 'Review',
+                tanggal_final: null,
+                jam_final: null,
+                catatan_admin: null,
+                pesan_ke_pengaju: null,
+                published_at: null,
+                updated_by: null,
+                updated_at: '2026-12-18T05:00:00Z',
+                version: 1,
+                isPastDue: false,
+              },
+            ],
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ success: true, data: {} }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          success: true,
+          data: {
+            stats: { total: 1, review: 0, antrean: 1, published: 0 },
+            pagination: { page: 1, pageSize: 50, totalItems: 0, totalPages: 1 },
+            items: [],
+          },
+        }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<AdminBroadcastClient />);
+
+    expect(await screen.findByText('Yuk daftar Webinar Nasional HIPMI!')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Lihat Poster/i })).toHaveAttribute(
+      'href',
+      'https://drive.google.com/poster-9'
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^ACC$/i }));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/admin/broadcast/BC-9',
+        expect.objectContaining({
+          method: 'PATCH',
+          body: JSON.stringify({
+            version: 1,
+            action: 'ACC',
+            tanggalFinal: null,
+            jamFinal: null,
+            pesanKePengaju: null,
+            catatanAdmin: null,
+          }),
+        })
+      )
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
