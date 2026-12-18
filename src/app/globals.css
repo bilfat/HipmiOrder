@@ -1,0 +1,217 @@
+@import "tailwindcss";
+
+:root {
+  --brand: #461923;
+  --brand-deep: #321018;
+  --brand-soft: #F0E5E7;
+  --gold: #B89A65;
+  --background: #F7F4EF;
+  --surface: #FFFDF9;
+  --surface-raised: #FFFFFF;
+  --surface-muted: #F2EDE7;
+  --border: #E6DFD6;
+  --border-strong: #D1C5BD;
+  --text: #292524;
+  --muted: #746C67;
+  --focus: #8F4657;
+  --radius-control: 13px;
+  --radius-stat: 21px;
+  --radius-panel: 24px;
+  --radius-modal: 28px;
+  --radius-pill: 999px;
+  --shadow-card: 0 3px 12px rgb(50 16 24 / 0.035);
+  --shadow-float: 0 8px 28px rgb(50 16 24 / 0.08);
+  --shadow-modal: 0 20px 64px rgb(50 16 24 / 0.16);
+}
+
+@layer base {
+  html {
+    background-color: var(--background);
+    color: var(--text);
+    font-family: var(--font-poppins), Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    overflow-x: clip;
+    background:
+      radial-gradient(64rem 24rem at 50% -6rem, rgba(70, 25, 35, 0.055), transparent 68%),
+      radial-gradient(42rem 18rem at 82% -4rem, rgba(184, 154, 101, 0.065), transparent 65%),
+      var(--background);
+    color: var(--text);
+    font-size: 0.875rem;
+    line-height: 1.55;
+    caret-color: var(--brand);
+  }
+
+  ::selection {
+    background: rgba(70, 25, 35, 0.16);
+    color: var(--brand-deep);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-playfair), Georgia, serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Selective Liquid Glass for navigation and floating surfaces */
+.glass-surface {
+  position: relative;
+  isolation: isolate;
+  background: rgba(255, 253, 249, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 1px 2px rgba(50, 16, 24, 0.04),
+    0 8px 24px rgba(50, 16, 24, 0.075);
+  border-radius: var(--radius-pill);
+}
+
+@supports (backdrop-filter: blur(16px)) {
+  .glass-surface {
+    background: linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.86),
+      rgba(255, 253, 249, 0.68)
+    );
+    backdrop-filter: blur(18px) saturate(125%);
+  }
+}
+
+.glass-surface::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    140deg,
+    rgba(255, 255, 255, 0.55),
+    transparent 45%,
+    rgba(184, 154, 101, 0.07)
+  );
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-surface {
+    background: var(--surface);
+    backdrop-filter: none;
+  }
+}
+
+/* Responsive semantic table container */
+.table-scroller {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.nav-scroller {
+  scrollbar-width: none;
+}
+
+.nav-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.orders-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.orders-table--design {
+  min-width: 760px;
+}
+
+.orders-table--broadcast {
+  min-width: 1040px;
+}
+
+.orders-table--admin-design {
+  min-width: 980px;
+}
+
+.orders-table--admin-broadcast {
+  min-width: 1080px;
+}
+
+.orders-table th,
+.orders-table td {
+  padding: 12px 14px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border);
+}
+
+.orders-table th {
+  background: var(--surface-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.orders-table td {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.orders-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.orders-table tbody tr:hover td {
+  background: rgba(70, 25, 35, 0.025);
+}
+
+.orders-table .event-cell {
+  min-width: 168px;
+  max-width: 260px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .orders-table th,
+  .orders-table td {
+    padding: 10px 12px;
+  }
+}
+
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.skeleton-shimmer {
+  background-color: var(--surface-muted);
+  animation: skeleton-pulse 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer {
+    animation: none;
+  }
+}
