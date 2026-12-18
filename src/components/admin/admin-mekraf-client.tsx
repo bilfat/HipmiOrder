@@ -318,7 +318,7 @@ export function AdminMekrafClient() {
                         </div>
                       </td>
                       <td className="whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-nowrap items-center gap-1.5">
                           {row.status === 'Pending' && (
                             <PrimaryButton
                               size="sm"

@@ -7,7 +7,6 @@ import {
   CircleX,
   ClipboardCheck,
   ClipboardList,
-  Copy,
   ExternalLink,
   Eye,
   Layers,
@@ -30,6 +29,7 @@ import { ResponsiveTable } from '@/components/ui/responsive-table';
 import { SearchInput } from '@/components/ui/search-input';
 import { StatCardsSkeleton, TableSkeleton } from '@/components/ui/skeleton';
 import { StatCard } from '@/components/ui/stat-card';
+import { StatusTabStrip } from '@/components/ui/status-tab-strip';
 import { useToast } from '@/components/ui/toast';
 import { BroadcastDetailModal, type AdminBroadcastOrder } from './broadcast-detail-modal';
 
@@ -63,7 +63,6 @@ export function AdminBroadcastClient() {
     mode: 'view' | 'reschedule' | 'reject';
   } | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -86,16 +85,6 @@ export function AdminBroadcastClient() {
     intervalMs: 10_000,
     paused: Boolean(modalState) || Boolean(updatingId),
   });
-
-  const handleCopyBc = async (row: AdminBroadcastOrder) => {
-    try {
-      await navigator.clipboard.writeText(row.isi_bc);
-      setCopiedId(row.id_bc);
-      window.setTimeout(() => setCopiedId(null), 1600);
-    } catch {
-      showToast('Gagal menyalin isi broadcast.', 'error');
-    }
-  };
 
   const handleQuickAction = async (row: AdminBroadcastOrder, action: 'ACC' | 'Published') => {
     setUpdatingId(row.id_bc);
@@ -199,34 +188,22 @@ export function AdminBroadcastClient() {
       <section className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--surface-raised)] shadow-[var(--shadow-card)]">
         <div className="space-y-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div
-              role="tablist"
-              aria-label="Kelompok status broadcast"
-              className="inline-flex flex-wrap rounded-full border border-[var(--border)] bg-[var(--surface-raised)] p-1"
-            >
-              {(
-                [
-                  { id: 'review', label: 'Perlu Review' },
-                  { id: 'antrean', label: 'Antrean' },
-                  { id: 'riwayat', label: 'Riwayat' },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === item.id}
-                  onClick={() => switchTab(item.id)}
-                  className={`min-h-10 rounded-full px-4 text-[13px] font-medium transition cursor-pointer ${
-                    tab === item.id
-                      ? 'bg-[var(--brand)] text-white shadow-xs'
-                      : 'text-[var(--text)] hover:bg-[var(--brand-soft)]/70'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
+            <StatusTabStrip
+              ariaLabel="Kelompok status broadcast"
+              value={tab}
+              onChange={switchTab}
+              tabs={[
+                { id: 'review', label: 'Perlu Review', count: stats?.review },
+                { id: 'antrean', label: 'Antrean', count: stats?.antrean },
+                {
+                  id: 'riwayat',
+                  label: 'Riwayat',
+                  count: stats
+                    ? Math.max(0, stats.total - stats.review - stats.antrean)
+                    : undefined,
+                },
+              ]}
+            />
 
             <SecondaryButton
               size="md"
@@ -315,7 +292,6 @@ export function AdminBroadcastClient() {
                   <th scope="col">NIM</th>
                   <th scope="col">Event/Proker</th>
                   <th scope="col">Jenis</th>
-                  <th scope="col">Isi Broadcast</th>
                   <th scope="col">Link Poster</th>
                   <th scope="col">Jadwal Usulan</th>
                   <th scope="col">Jadwal Final</th>
@@ -350,30 +326,6 @@ export function AdminBroadcastClient() {
                         <div className="flex flex-col items-start gap-1">
                           <span>{row.jenis_bc}</span>
                           {row.urgent && <UrgentBadge />}
-                        </div>
-                      </td>
-                      <td className="min-w-[240px] max-w-[340px]">
-                        <div className="space-y-1.5">
-                          <p className="whitespace-pre-wrap text-[12.5px] leading-relaxed text-[var(--text)] [overflow-wrap:anywhere]">
-                            {row.isi_bc}
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => handleCopyBc(row)}
-                            className="inline-flex min-h-8 items-center gap-1 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[11.5px] font-medium text-[var(--text)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand)] cursor-pointer"
-                          >
-                            {copiedId === row.id_bc ? (
-                              <>
-                                <Check size={12} aria-hidden />
-                                <span>Tersalin</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy size={12} aria-hidden />
-                                <span>Salin Isi</span>
-                              </>
-                            )}
-                          </button>
                         </div>
                       </td>
                       <td className="max-w-[180px]">
@@ -422,7 +374,7 @@ export function AdminBroadcastClient() {
                         </div>
                       </td>
                       <td className="whitespace-nowrap">
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex flex-nowrap items-center gap-1.5">
                           {row.status === 'Review' && (
                             <PrimaryButton
                               size="sm"

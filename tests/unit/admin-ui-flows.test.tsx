@@ -436,13 +436,18 @@ describe('admin UI flows', () => {
 
     render(<AdminBroadcastClient />);
 
-    expect(await screen.findByText('Yuk daftar Webinar Nasional HIPMI!')).toBeInTheDocument();
+    expect(await screen.findByText('Webinar Nasional')).toBeInTheDocument();
+    expect(screen.queryByText('Yuk daftar Webinar Nasional HIPMI!')).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Perlu Review/i })).toHaveTextContent('1');
     expect(screen.getByRole('link', { name: /Lihat Poster/i })).toHaveAttribute(
       'href',
       'https://drive.google.com/poster-9'
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /^ACC$/i }));
+    const accButton = screen.getByRole('button', { name: /^ACC$/i });
+    expect(accButton.parentElement?.className).toContain('flex-nowrap');
+
+    fireEvent.click(accButton);
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/admin/broadcast/BC-9',

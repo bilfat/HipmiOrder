@@ -11,7 +11,7 @@ import {
   SearchX,
   Send,
 } from 'lucide-react';
-import { BC_STATUSES, PAGE_SIZE } from '@/lib/constants';
+import { PAGE_SIZE } from '@/lib/constants';
 import { useAutoRefresh } from '@/lib/use-auto-refresh';
 import type {
   PaginationMeta,
@@ -23,11 +23,11 @@ import { BroadcastOrderFormModal } from '@/components/forms/broadcast-order-form
 import { PrimaryButton, SecondaryButton } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
-import { FilterSelect } from '@/components/ui/filter-select';
 import { Pagination } from '@/components/ui/pagination';
 import { SearchInput } from '@/components/ui/search-input';
 import { StatCardsSkeleton, TableSkeleton } from '@/components/ui/skeleton';
 import { StatCard } from '@/components/ui/stat-card';
+import { StatusTabStrip } from '@/components/ui/status-tab-strip';
 import { SuccessDialog } from '@/components/ui/success-dialog';
 import { BroadcastTable } from './broadcast-table';
 import { OrderLookupModal } from './order-lookup';
@@ -45,7 +45,9 @@ export function BroadcastDashboardClient() {
 
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('Semua');
+  const [statusFilter, setStatusFilter] = useState<
+    'Semua' | 'Antrean' | 'Review' | 'Published' | 'Rejected'
+  >('Semua');
   const [page, setPage] = useState(1);
 
   const [initialLoading, setInitialLoading] = useState(true);
@@ -200,42 +202,41 @@ export function BroadcastDashboardClient() {
             </PrimaryButton>
           </div>
 
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            <SearchInput
-              value={searchInput}
-              onChange={setSearchInput}
-              placeholder="Cari nama pengirim, NIM, event, atau ID..."
-              ariaLabel="Cari pengajuan Order Broadcast"
-              className="sm:flex-1"
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <StatusTabStrip
+              ariaLabel="Filter status Order Broadcast"
+              value={statusFilter}
+              onChange={(next) => {
+                setStatusFilter(next);
+                setPage(1);
+              }}
+              tabs={[
+                { id: 'Semua', label: 'Semua', count: stats?.total },
+                { id: 'Antrean', label: 'Antrean', count: stats?.antrean },
+                { id: 'Review', label: 'Review', count: stats?.review },
+                { id: 'Published', label: 'Published', count: stats?.published },
+                { id: 'Rejected', label: 'Ditolak' },
+              ]}
             />
-            <div className="flex items-center gap-2">
-              <FilterSelect
-                value={statusFilter}
-                onChange={(next) => {
-                  setStatusFilter(next);
-                  setPage(1);
-                }}
-                ariaLabel="Filter status Order Broadcast"
-                className="flex-1 sm:w-48"
-                options={[
-                  { value: 'Semua', label: 'Semua Status' },
-                  { value: 'Antrean', label: 'Antrean (ACC + Reschedule)' },
-                  ...BC_STATUSES.map((s) => ({ value: s, label: s })),
-                ]}
-              />
-              <SecondaryButton
-                size="md"
-                onClick={triggerReload}
-                disabled={fetching}
-                aria-label="Muat ulang daftar broadcast"
-                icon={
-                  <RefreshCw size={15} className={fetching ? 'animate-spin' : undefined} />
-                }
-              >
-                <span className="hidden md:inline">Refresh</span>
-              </SecondaryButton>
-            </div>
+            <SecondaryButton
+              size="md"
+              onClick={triggerReload}
+              disabled={fetching}
+              aria-label="Muat ulang daftar broadcast"
+              icon={
+                <RefreshCw size={15} className={fetching ? 'animate-spin' : undefined} />
+              }
+            >
+              <span className="hidden md:inline">Refresh</span>
+            </SecondaryButton>
           </div>
+
+          <SearchInput
+            value={searchInput}
+            onChange={setSearchInput}
+            placeholder="Cari nama pengirim, NIM, event, atau ID..."
+            ariaLabel="Cari pengajuan Order Broadcast"
+          />
         </div>
 
         {initialLoading || (fetching && items.length === 0) ? (
