@@ -6,6 +6,7 @@ import { BrandHeader } from '@/components/layout/brand-header';
 import { ModuleNavigation } from '@/components/layout/module-navigation';
 import { ResponsiveTable } from '@/components/ui/responsive-table';
 import { LinkResult } from '@/components/orders/link-result';
+import { MekrafStatusTabs } from '@/components/orders/mekraf-status-tabs';
 import { ScheduleDisplay } from '@/components/orders/schedule-display';
 
 describe('shared UI components', () => {
@@ -146,5 +147,32 @@ describe('shared UI components', () => {
     fireEvent.change(input, { target: { value: 'abcde' } });
     await new Promise((r) => setTimeout(r, 30));
     expect(document.activeElement).toBe(input);
+  });
+
+  it('MekrafStatusTabs renders Semua, Antrean, On Progress, and Selesai tabs with counts and updates selection', () => {
+    const onChange = vi.fn();
+    render(
+      <MekrafStatusTabs
+        value="Semua"
+        onChange={onChange}
+        counts={{ total: 10, pending: 4, onProgress: 3, selesai: 3 }}
+      />
+    );
+
+    const antreanTab = screen.getByRole('tab', { name: /Antrean/i });
+    const progressTab = screen.getByRole('tab', { name: /On Progress/i });
+    const selesaiTab = screen.getByRole('tab', { name: /Selesai/i });
+
+    expect(screen.getByRole('tab', { name: /Semua/i })).toHaveAttribute('aria-selected', 'true');
+    expect(antreanTab).toHaveTextContent('4');
+
+    fireEvent.click(antreanTab);
+    expect(onChange).toHaveBeenCalledWith('Pending');
+
+    fireEvent.click(progressTab);
+    expect(onChange).toHaveBeenCalledWith('On Progress');
+
+    fireEvent.click(selesaiTab);
+    expect(onChange).toHaveBeenCalledWith('Selesai');
   });
 });

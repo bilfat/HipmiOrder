@@ -12,16 +12,16 @@ import {
   Play,
   RefreshCw,
 } from 'lucide-react';
-import { DESIGN_STATUSES, PAGE_SIZE } from '@/lib/constants';
+import { PAGE_SIZE } from '@/lib/constants';
 import { formatWibDate, formatWibDateTime } from '@/lib/time';
 import { parseSafeHttpsUrl } from '@/lib/url';
 import { useAutoRefresh } from '@/lib/use-auto-refresh';
 import type { PaginationMeta } from '@/types/api';
+import { MekrafStatusTabs, type MekrafTabValue } from '@/components/orders/mekraf-status-tabs';
 import { OverdueBadge, StatusBadge } from '@/components/ui/badge';
 import { PrimaryButton, SecondaryButton } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
-import { FilterSelect } from '@/components/ui/filter-select';
 import { Pagination } from '@/components/ui/pagination';
 import { ResponsiveTable } from '@/components/ui/responsive-table';
 import { SearchInput } from '@/components/ui/search-input';
@@ -55,7 +55,7 @@ export function AdminMekrafClient() {
 
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('Semua');
+  const [statusFilter, setStatusFilter] = useState<MekrafTabValue>('Semua');
   const [page, setPage] = useState(1);
 
   const [initialLoading, setInitialLoading] = useState(true);
@@ -186,27 +186,15 @@ export function AdminMekrafClient() {
       )}
 
       <section className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--surface-raised)] shadow-[var(--shadow-card)]">
-        <div className="flex flex-col gap-2.5 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-4 sm:flex-row sm:items-center sm:px-6">
-          <SearchInput
-            value={searchInput}
-            onChange={setSearchInput}
-            placeholder="Cari ID, nama pengaju, NIM, kompartemen, atau event..."
-            ariaLabel="Cari pengajuan internal Mekraf"
-            className="sm:flex-1"
-          />
-          <div className="flex items-center gap-2">
-            <FilterSelect
+        <div className="space-y-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-4 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <MekrafStatusTabs
               value={statusFilter}
               onChange={(next) => {
                 setStatusFilter(next);
                 setPage(1);
               }}
-              ariaLabel="Filter status internal Mekraf"
-              className="flex-1 sm:w-44"
-              options={[
-                { value: 'Semua', label: 'Semua Status' },
-                ...DESIGN_STATUSES.map((s) => ({ value: s, label: s })),
-              ]}
+              counts={stats}
             />
             <SecondaryButton
               size="md"
@@ -218,6 +206,12 @@ export function AdminMekrafClient() {
               <span className="hidden md:inline">Refresh</span>
             </SecondaryButton>
           </div>
+          <SearchInput
+            value={searchInput}
+            onChange={setSearchInput}
+            placeholder="Cari ID, nama pengaju, NIM, kompartemen, atau event..."
+            ariaLabel="Cari pengajuan internal Mekraf"
+          />
         </div>
 
         {initialLoading || (fetching && items.length === 0) ? (

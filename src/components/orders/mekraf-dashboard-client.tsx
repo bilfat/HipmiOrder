@@ -11,7 +11,7 @@ import {
   RefreshCw,
   SearchX,
 } from 'lucide-react';
-import { DESIGN_STATUSES, PAGE_SIZE } from '@/lib/constants';
+import { PAGE_SIZE } from '@/lib/constants';
 import { useAutoRefresh } from '@/lib/use-auto-refresh';
 import type {
   PaginationMeta,
@@ -23,13 +23,13 @@ import { DesignOrderFormModal } from '@/components/forms/design-order-form';
 import { PrimaryButton, SecondaryButton } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
-import { FilterSelect } from '@/components/ui/filter-select';
 import { Pagination } from '@/components/ui/pagination';
 import { SearchInput } from '@/components/ui/search-input';
 import { StatCardsSkeleton, TableSkeleton } from '@/components/ui/skeleton';
 import { StatCard } from '@/components/ui/stat-card';
 import { SuccessDialog } from '@/components/ui/success-dialog';
 import { DesignTable } from './design-table';
+import { MekrafStatusTabs, type MekrafTabValue } from './mekraf-status-tabs';
 import { OrderLookupModal } from './order-lookup';
 
 export function MekrafDashboardClient() {
@@ -45,7 +45,7 @@ export function MekrafDashboardClient() {
 
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('Semua');
+  const [statusFilter, setStatusFilter] = useState<MekrafTabValue>('Semua');
   const [page, setPage] = useState(1);
 
   const [initialLoading, setInitialLoading] = useState(true);
@@ -200,41 +200,34 @@ export function MekrafDashboardClient() {
             </PrimaryButton>
           </div>
 
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            <SearchInput
-              value={searchInput}
-              onChange={setSearchInput}
-              placeholder="Cari nama pengaju, NIM, nama event, atau ID..."
-              ariaLabel="Cari pengajuan Order Mekraf"
-              className="sm:flex-1"
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <MekrafStatusTabs
+              value={statusFilter}
+              onChange={(next) => {
+                setStatusFilter(next);
+                setPage(1);
+              }}
+              counts={stats}
             />
-            <div className="flex items-center gap-2">
-              <FilterSelect
-                value={statusFilter}
-                onChange={(next) => {
-                  setStatusFilter(next);
-                  setPage(1);
-                }}
-                ariaLabel="Filter status Order Mekraf"
-                className="flex-1 sm:w-44"
-                options={[
-                  { value: 'Semua', label: 'Semua Status' },
-                  ...DESIGN_STATUSES.map((s) => ({ value: s, label: s })),
-                ]}
-              />
-              <SecondaryButton
-                size="md"
-                onClick={triggerReload}
-                disabled={fetching}
-                aria-label="Muat ulang daftar pengajuan"
-                icon={
-                  <RefreshCw size={15} className={fetching ? 'animate-spin' : undefined} />
-                }
-              >
-                <span className="hidden md:inline">Refresh</span>
-              </SecondaryButton>
-            </div>
+            <SecondaryButton
+              size="md"
+              onClick={triggerReload}
+              disabled={fetching}
+              aria-label="Muat ulang daftar pengajuan"
+              icon={
+                <RefreshCw size={15} className={fetching ? 'animate-spin' : undefined} />
+              }
+            >
+              <span className="hidden md:inline">Refresh</span>
+            </SecondaryButton>
           </div>
+
+          <SearchInput
+            value={searchInput}
+            onChange={setSearchInput}
+            placeholder="Cari nama pengaju, NIM, nama event, atau ID..."
+            ariaLabel="Cari pengajuan Order Mekraf"
+          />
         </div>
 
         {initialLoading || (fetching && items.length === 0) ? (
