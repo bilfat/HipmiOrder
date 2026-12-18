@@ -1,0 +1,105 @@
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { ModuleNavigation } from '@/components/layout/module-navigation';
+import { ResponsiveTable } from '@/components/ui/responsive-table';
+import { LinkResult } from '@/components/orders/link-result';
+import { ScheduleDisplay } from '@/components/orders/schedule-display';
+
+describe('shared UI components', () => {
+  it('ModuleNavigation renders role-specific links and marks active route with aria-current="page"', () => {
+    const { rerender } = render(<ModuleNavigation activePath="/mekraf" role={null} />);
+    expect(screen.getByRole('link', { name: /Order Mekraf/i })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    expect(screen.getByRole('link', { name: /Order Broadcast/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Admin Mekraf/i })).not.toBeInTheDocument();
+
+    rerender(<ModuleNavigation activePath="/admin/mekraf" role="ADMIN_MEKRAF" />);
+    expect(screen.getByRole('link', { name: /Admin Mekraf/i })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    expect(screen.queryByRole('link', { name: /Admin Broadcast/i })).not.toBeInTheDocument();
+
+    rerender(<ModuleNavigation activePath="/admin/broadcast" role="ADMIN_BC" />);
+    expect(screen.getByRole('link', { name: /Admin Broadcast/i })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    expect(screen.queryByRole('link', { name: /Super Admin/i })).not.toBeInTheDocument();
+
+    rerender(<ModuleNavigation activePath="/admin/super" role="SUPER_ADMIN" />);
+    expect(screen.getByRole('link', { name: /Admin Mekraf/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Admin Broadcast/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Super Admin/i })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+  });
+
+  it('ResponsiveTable renders semantic table headers inside .table-scroller', () => {
+    const { container } = render(
+      <ResponsiveTable tableVariant="design" caption="Daftar pengajuan">
+        <thead>
+          <tr>
+            <th scope="col">ID</th>
+            <th scope="col">Event</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>DSG-1</td>
+            <td>Seminar</td>
+          </tr>
+        </tbody>
+      </ResponsiveTable>
+    );
+
+    expect(container.querySelector('.table-scroller')).toBeInTheDocument();
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'ID' })).toHaveAttribute('scope', 'col');
+  });
+
+  it('LinkResult renders clickable https URL and copies to clipboard', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+
+    render(<LinkResult url="https://canva.com/design/arthakarsa-ok" />);
+
+    const link = screen.getByRole('link', { name: /https:\/\/canva\.com\/design\/arthakarsa-ok/i });
+    expect(link).toHaveAttribute('href', 'https://canva.com/design/arthakarsa-ok');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+
+    fireEvent.click(screen.getByRole('button', { name: /Salin Link/i }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('https://canva.com/design/arthakarsa-ok'));
+    expect(await screen.findByText(/Tersalin/i)).toBeInTheDocument();
+  });
+
+  it('ScheduleDisplay distinguishes Review vs Reschedule with crossed-out request and explicit WIB', () => {
+    const { rerender } = render(
+      <ScheduleDisplay
+        status="Review"
+        tanggalRequest="2026-12-21"
+        jamRequest="09:00"
+        tanggalFinal={null}
+        jamFinal={null}
+      />
+    );
+    expect(screen.getByText(/Belum ditetapkan/i)).toBeInTheDocument();
+
+    rerender(
+      <ScheduleDisplay
+        status="Reschedule"
+        tanggalRequest="2026-12-21"
+        jamRequest="15:00"
+        tanggalFinal="2026-12-22"
+        jamFinal="18:00"
+      />
+    );
+    const oldSched = screen.getByText(/15\.00 WIB/i);
+    expect(oldSched.className).toMatch(/line-through/);
+    expect(screen.getByText(/18\.00 WIB/i)).toBeInTheDocument();
+  });
+});
