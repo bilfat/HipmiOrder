@@ -256,7 +256,7 @@ export function AdminShell({ initialUser, children }: AdminShellProps) {
 
   return (
     <ToastProvider>
-      <div className="mx-auto w-full max-w-[1600px] px-3 pt-3 pb-10 sm:px-5 sm:pt-4 lg:px-6">
+      <div className="mx-auto w-full max-w-[1600px] px-3 pt-3 pb-10 sm:px-5 sm:pt-4 lg:h-dvh lg:overflow-hidden lg:px-6 lg:py-4">
         <header className="sticky top-2.5 sm:top-3 z-30 mb-4 lg:hidden">
           <GlassSurface className="rounded-[24px] px-3.5 py-2.5 sm:px-5">
             <div className="flex items-center justify-between gap-3">
@@ -316,10 +316,10 @@ export function AdminShell({ initialUser, children }: AdminShellProps) {
           </GlassSurface>
         </header>
 
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-6">
+        <div className="flex flex-col gap-5 lg:h-full lg:flex-row lg:items-stretch lg:gap-6">
           <aside
             aria-label="Sidebar navigasi admin"
-            className="hidden lg:flex lg:w-64 xl:w-72 shrink-0 flex-col rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)] lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto"
+            className="hidden lg:flex lg:h-full lg:w-64 xl:w-72 shrink-0 flex-col rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)] lg:overflow-y-auto"
           >
             <Link
               href="/"
@@ -354,7 +354,9 @@ export function AdminShell({ initialUser, children }: AdminShellProps) {
             </nav>
           </aside>
 
-          <main className="min-w-0 flex-1">{children}</main>
+          <main className="min-w-0 flex-1 lg:h-full lg:overflow-y-auto lg:pr-1.5 lg:pb-6">
+            {children}
+          </main>
         </div>
       </div>
 

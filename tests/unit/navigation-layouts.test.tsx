@@ -88,6 +88,10 @@ describe('responsive navigation & admin sidebar', () => {
 
     const aside = screen.getByRole('complementary', { name: /Sidebar navigasi admin/i });
     expect(aside).toBeInTheDocument();
+    expect(aside.className).toContain('lg:h-full');
+    const main = screen.getByRole('main');
+    expect(main.className).toContain('lg:overflow-y-auto');
+    expect(main.className).toContain('lg:h-full');
     expect(screen.getByText('Konten Super Users')).toBeInTheDocument();
 
     const activeUserLink = screen.getByRole('link', { name: /Kelola Akun Admin/i });
