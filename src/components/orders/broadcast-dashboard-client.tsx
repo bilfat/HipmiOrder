@@ -152,7 +152,7 @@ export function BroadcastDashboardClient() {
   return (
     <div className="space-y-5 sm:space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-editorial text-[24px] sm:text-[28px] font-semibold leading-tight text-[var(--text)]">
+        <h1 className="font-editorial text-[20px] sm:text-[26px] font-semibold leading-tight text-[var(--text)]">
           Order Broadcast
         </h1>
       </div>
@@ -207,10 +207,10 @@ export function BroadcastDashboardClient() {
         <div className="space-y-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-baseline gap-2.5">
-              <h2 className="text-[16px] sm:text-[17px] font-semibold text-[var(--text)]">
+              <h2 className="text-[14.5px] sm:text-[17px] font-semibold text-[var(--text)]">
                 Antrean dan Daftar Pengajuan
               </h2>
-              <span className="text-[12px] text-[var(--muted)]">
+              <span className="text-[11px] sm:text-[12px] text-[var(--muted)]">
                 Sinkron otomatis tiap 10 detik
               </span>
             </div>

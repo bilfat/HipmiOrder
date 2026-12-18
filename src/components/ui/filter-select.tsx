@@ -28,7 +28,7 @@ export function FilterSelect({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-label={ariaLabel}
-        className="min-h-11 w-full appearance-none rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-raised)] pl-3.5 pr-9 text-[16px] sm:text-[13px] font-medium text-[var(--text)] cursor-pointer focus:border-[var(--brand)] focus:outline-none"
+        className="min-h-11 w-full appearance-none rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-raised)] pl-3.5 pr-9 text-[13px] font-medium text-[var(--text)] cursor-pointer focus:border-[var(--brand)] focus:outline-none"
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>

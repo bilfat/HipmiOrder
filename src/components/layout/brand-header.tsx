@@ -75,10 +75,10 @@ export function BrandHeader({
               className="size-8 sm:size-9 shrink-0 object-contain"
             />
             <div className="min-w-0 leading-tight">
-              <span className="font-editorial block truncate text-[15px] sm:text-[17px] font-bold tracking-tight text-[var(--brand-deep)]">
+              <span className="font-editorial block truncate text-[14px] sm:text-[17px] font-bold tracking-tight text-[var(--brand-deep)]">
                 ARTHAKARSA
               </span>
-              <span className="block truncate text-[11px] font-medium text-[var(--muted)]">
+              <span className="block truncate text-[10.5px] sm:text-[11px] font-medium text-[var(--muted)]">
                 Order System
               </span>
             </div>
@@ -168,7 +168,7 @@ export function BrandHeader({
                       href={href}
                       aria-current={active ? 'page' : undefined}
                       onClick={() => setMobileMenuOpen(false)}
-                      className={`flex min-h-11 items-center gap-2.5 rounded-[14px] px-3.5 text-[14px] font-medium transition cursor-pointer ${
+                      className={`flex min-h-11 items-center gap-2.5 rounded-[14px] px-3.5 text-[13px] font-medium transition cursor-pointer ${
                         active
                           ? 'bg-[var(--brand)] text-white shadow-[0_2px_10px_rgba(50,16,24,0.18)]'
                           : 'text-[var(--text)] hover:bg-[var(--brand-soft)]/70'

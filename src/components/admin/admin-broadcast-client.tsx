@@ -170,10 +170,10 @@ export function AdminBroadcastClient() {
   return (
     <div className="space-y-5 sm:space-y-6">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="font-editorial text-[24px] sm:text-[28px] font-semibold leading-tight text-[var(--text)]">
+        <h1 className="font-editorial text-[20px] sm:text-[26px] font-semibold leading-tight text-[var(--text)]">
           Admin Broadcast
         </h1>
-        <span className="text-[12px] text-[var(--muted)]">
+        <span className="text-[11px] sm:text-[12px] text-[var(--muted)]">
           Sinkron otomatis tiap 10 detik
         </span>
       </div>

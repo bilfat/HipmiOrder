@@ -36,10 +36,10 @@ export default async function LoginPage({
             className="size-10 object-contain"
           />
           <div>
-            <h1 className="font-editorial text-[22px] font-semibold leading-tight text-[var(--text)]">
+            <h1 className="font-editorial text-[19px] sm:text-[22px] font-semibold leading-tight text-[var(--text)]">
               Masuk Admin
             </h1>
-            <p className="text-[12.5px] text-[var(--muted)]">
+            <p className="text-[12px] sm:text-[12.5px] text-[var(--muted)]">
               Gunakan email dan password akun admin yang terdaftar.
             </p>
           </div>

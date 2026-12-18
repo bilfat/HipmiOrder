@@ -129,7 +129,7 @@ export function SuperKompartemenClient() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-editorial text-[24px] sm:text-[26px] font-semibold text-[var(--text)]">
+        <h1 className="font-editorial text-[20px] sm:text-[26px] font-semibold text-[var(--text)]">
           Master Kompartemen
         </h1>
         <PrimaryButton

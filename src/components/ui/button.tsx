@@ -22,8 +22,8 @@ const VARIANT_CLASSES: Record<NonNullable<ButtonProps['variant']>, string> = {
 };
 
 const SIZE_CLASSES: Record<NonNullable<ButtonProps['size']>, string> = {
-  sm: 'min-h-11 sm:min-h-10 px-3 text-[13px] rounded-[11px]',
-  md: 'min-h-11 px-4 text-[13px] rounded-[var(--radius-control)]',
+  sm: 'min-h-11 sm:min-h-10 px-3 text-[12px] sm:text-[13px] rounded-[11px]',
+  md: 'min-h-11 px-3.5 sm:px-4 text-[12.5px] sm:text-[13px] rounded-[var(--radius-control)]',
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(

@@ -39,23 +39,23 @@ export function TodayBroadcastQueue({
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-[15px] sm:text-[16px] font-semibold text-[var(--text)]">
+              <h2 className="text-[14px] sm:text-[16px] font-semibold text-[var(--text)]">
                 Antrean Kirim Hari Ini
               </h2>
               {wibToday && (
-                <span className="rounded-full bg-[var(--surface-muted)] px-2.5 py-0.5 text-[11.5px] font-medium text-[var(--muted)]">
+                <span className="rounded-full bg-[var(--surface-muted)] px-2.5 py-0.5 text-[11px] sm:text-[11.5px] font-medium text-[var(--muted)]">
                   {formatWibDate(wibToday)}
                 </span>
               )}
             </div>
-            <p className="mt-0.5 text-[12px] text-[var(--muted)]">
+            <p className="mt-0.5 text-[11.5px] sm:text-[12px] text-[var(--muted)]">
               Daftar pengaju yang sudah ACC dan boleh mengirim ke grup WA sesuai jam final WIB hari
               ini.
             </p>
           </div>
         </div>
 
-        <span className="inline-flex items-center rounded-full bg-[var(--brand-soft)] px-3 py-1 text-[12px] font-semibold text-[var(--brand)] tabular-nums">
+        <span className="inline-flex items-center rounded-full bg-[var(--brand-soft)] px-2.5 sm:px-3 py-1 text-[11px] sm:text-[12px] font-semibold text-[var(--brand)] tabular-nums">
           {items.length} jadwal hari ini
         </span>
       </div>

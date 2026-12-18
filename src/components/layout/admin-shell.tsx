@@ -256,7 +256,7 @@ export function AdminShell({ initialUser, children }: AdminShellProps) {
 
   return (
     <ToastProvider>
-      <div className="mx-auto w-full max-w-[1600px] px-3 pt-3 pb-10 sm:px-5 sm:pt-4 lg:h-dvh lg:overflow-hidden lg:px-6 lg:py-4">
+      <div className="mx-auto w-full max-w-[1600px] overflow-x-clip px-3 pt-3 pb-10 sm:px-5 sm:pt-4 lg:h-dvh lg:overflow-hidden lg:px-6 lg:py-4">
         <header className="sticky top-2.5 sm:top-3 z-30 mb-4 lg:hidden">
           <GlassSurface className="rounded-[24px] px-3.5 py-2.5 sm:px-5">
             <div className="flex items-center justify-between gap-3">
@@ -270,10 +270,10 @@ export function AdminShell({ initialUser, children }: AdminShellProps) {
                   className="size-8 shrink-0 object-contain"
                 />
                 <div className="min-w-0 leading-tight">
-                  <span className="font-editorial block truncate text-[15px] font-bold tracking-tight text-[var(--brand-deep)]">
+                  <span className="font-editorial block truncate text-[14px] sm:text-[15px] font-bold tracking-tight text-[var(--brand-deep)]">
                     ARTHAKARSA
                   </span>
-                  <span className="block truncate text-[11px] font-medium text-[var(--muted)]">
+                  <span className="block truncate text-[10.5px] sm:text-[11px] font-medium text-[var(--muted)]">
                     {ROLE_LABELS[initialUser.role]}
                   </span>
                 </div>

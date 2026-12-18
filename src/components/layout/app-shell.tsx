@@ -30,7 +30,7 @@ export function AppShell({ initialUser, children, renderLookupModal }: AppShellP
 
   return (
     <ToastProvider>
-      <div className="mx-auto w-full max-w-[1600px] px-3 pt-3 pb-10 sm:px-5 sm:pt-4 lg:px-6">
+      <div className="mx-auto w-full max-w-[1600px] overflow-x-clip px-3 pt-3 pb-10 sm:px-5 sm:pt-4 lg:px-6">
         <BrandHeader
           user={initialUser}
           activePath={pathname}

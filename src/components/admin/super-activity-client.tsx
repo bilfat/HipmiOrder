@@ -83,7 +83,7 @@ export function SuperActivityClient() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-editorial text-[24px] sm:text-[26px] font-semibold text-[var(--text)]">
+        <h1 className="font-editorial text-[20px] sm:text-[26px] font-semibold text-[var(--text)]">
           Log Aktivitas Admin
         </h1>
       </div>

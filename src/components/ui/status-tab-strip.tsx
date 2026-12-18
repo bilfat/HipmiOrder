@@ -34,7 +34,7 @@ export function StatusTabStrip<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(tab.id)}
-            className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition cursor-pointer ${
+            className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3 sm:px-3.5 text-[12px] sm:text-[13px] font-medium transition cursor-pointer ${
               active
                 ? 'bg-[var(--brand)] text-white shadow-xs'
                 : 'text-[var(--text)] hover:bg-[var(--brand-soft)]/70'

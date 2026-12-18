@@ -22,10 +22,10 @@ export default async function ResetPasswordPage() {
     >
       <div className="mx-auto mt-6 max-w-[460px]">
         <section className="rounded-[26px] border border-[var(--border)] bg-[var(--surface-raised)] p-6 sm:p-7 shadow-[var(--shadow-card)]">
-          <h1 className="font-editorial text-[22px] font-semibold leading-tight text-[var(--text)]">
+          <h1 className="font-editorial text-[19px] sm:text-[22px] font-semibold leading-tight text-[var(--text)]">
             Atur Password Admin
           </h1>
-          <p className="mt-1 mb-5 text-[13px] text-[var(--muted)]">
+          <p className="mt-1 mb-5 text-[12px] sm:text-[13px] text-[var(--muted)]">
             Tetapkan password baru untuk akun admin kamu.
           </p>
           <ResetPasswordForm email={admin.email} />

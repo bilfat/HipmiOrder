@@ -17,11 +17,11 @@ const ICON_TONES: Record<NonNullable<StatCardProps['tone']>, string> = {
 
 export function StatCard({ label, value, icon, tone = 'neutral' }: StatCardProps) {
   return (
-    <div className="rounded-[21px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 shadow-[var(--shadow-card)]">
-      <div className="flex items-start justify-between gap-3">
+    <div className="rounded-[20px] sm:rounded-[21px] border border-[var(--border)] bg-[var(--surface)] p-3.5 sm:p-5 shadow-[var(--shadow-card)]">
+      <div className="flex items-start justify-between gap-2.5 sm:gap-3">
         <div className="min-w-0">
-          <p className="text-[12px] sm:text-[13px] font-medium text-[var(--muted)]">{label}</p>
-          <p className="mt-1.5 text-[24px] sm:text-[28px] font-semibold leading-tight text-[var(--text)] tabular-nums">
+          <p className="text-[11px] sm:text-[13px] font-medium text-[var(--muted)]">{label}</p>
+          <p className="mt-1 sm:mt-1.5 text-[20px] sm:text-[27px] font-semibold leading-tight text-[var(--text)] tabular-nums">
             {value}
           </p>
         </div>

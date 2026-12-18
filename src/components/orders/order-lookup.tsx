@@ -96,14 +96,14 @@ export function OrderLookup({ defaultTab = 'mekraf' }: OrderLookupProps) {
       <div
         role="tablist"
         aria-label="Kategori cek pengajuan"
-        className="inline-flex rounded-full border border-[var(--border)] bg-[var(--surface)] p-1"
+        className="nav-scroller inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-[var(--border)] bg-[var(--surface)] p-1"
       >
         <button
           type="button"
           role="tab"
           aria-selected={activeTab === 'mekraf'}
           onClick={() => switchTab('mekraf')}
-          className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-[13px] font-medium transition cursor-pointer ${
+          className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3 sm:px-4 text-[12px] sm:text-[13px] font-medium transition cursor-pointer ${
             activeTab === 'mekraf'
               ? 'bg-[var(--brand)] text-white shadow-xs'
               : 'text-[var(--text)] hover:bg-[var(--brand-soft)]/70'
@@ -117,7 +117,7 @@ export function OrderLookup({ defaultTab = 'mekraf' }: OrderLookupProps) {
           role="tab"
           aria-selected={activeTab === 'broadcast'}
           onClick={() => switchTab('broadcast')}
-          className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-[13px] font-medium transition cursor-pointer ${
+          className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3 sm:px-4 text-[12px] sm:text-[13px] font-medium transition cursor-pointer ${
             activeTab === 'broadcast'
               ? 'bg-[var(--brand)] text-white shadow-xs'
               : 'text-[var(--text)] hover:bg-[var(--brand-soft)]/70'
@@ -129,10 +129,10 @@ export function OrderLookup({ defaultTab = 'mekraf' }: OrderLookupProps) {
       </div>
 
       <form onSubmit={handleSearch} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <label
             htmlFor="lookup-nim-input"
-            className="mb-1.5 block text-[13px] font-medium text-[var(--text)]"
+            className="mb-1.5 block text-[12.5px] sm:text-[13px] font-medium text-[var(--text)]"
           >
             Masukkan NIM Pengaju
           </label>
@@ -144,7 +144,7 @@ export function OrderLookup({ defaultTab = 'mekraf' }: OrderLookupProps) {
             value={nim}
             onChange={(e) => setNim(e.target.value)}
             placeholder="Contoh: 1202220001"
-            className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface-raised)] px-3.5 text-[16px] sm:text-[14px] text-[var(--text)] tabular-nums focus:border-[var(--brand)] focus:outline-none"
+            className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface-raised)] px-3.5 text-[14px] text-[var(--text)] tabular-nums focus:border-[var(--brand)] focus:outline-none"
           />
         </div>
         <PrimaryButton

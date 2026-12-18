@@ -95,7 +95,7 @@ export function SuperOverviewClient() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-editorial text-[24px] sm:text-[28px] font-semibold leading-tight text-[var(--text)]">
+      <h1 className="font-editorial text-[20px] sm:text-[26px] font-semibold leading-tight text-[var(--text)]">
         Super Admin
       </h1>
 
@@ -142,10 +142,10 @@ export function SuperOverviewClient() {
             <div className="grid size-10 place-items-center rounded-[12px] bg-[var(--brand-soft)] text-[var(--brand)]">
               <Icon size={19} aria-hidden />
             </div>
-            <h2 className="mt-3.5 text-[16px] font-semibold text-[var(--text)] group-hover:text-[var(--brand)]">
+            <h2 className="mt-3.5 text-[14.5px] sm:text-[16px] font-semibold text-[var(--text)] group-hover:text-[var(--brand)]">
               {title}
             </h2>
-            <p className="mt-1 text-[13px] leading-relaxed text-[var(--muted)]">{desc}</p>
+            <p className="mt-1 text-[12px] sm:text-[13px] leading-relaxed text-[var(--muted)]">{desc}</p>
           </Link>
         ))}
       </section>
