@@ -268,15 +268,17 @@ function BroadcastDetailModalInner({
                   >
                     Atur Ulang Jadwal
                   </SecondaryButton>
-                  <DangerButton
-                    onClick={() => {
-                      setErrorMsg(null);
-                      setMode('reject');
-                    }}
-                    icon={<CircleX size={16} />}
-                  >
-                    Tolak
-                  </DangerButton>
+                  {canAcc && (
+                    <DangerButton
+                      onClick={() => {
+                        setErrorMsg(null);
+                        setMode('reject');
+                      }}
+                      icon={<CircleX size={16} />}
+                    >
+                      Tolak
+                    </DangerButton>
+                  )}
                 </div>
               )}
 

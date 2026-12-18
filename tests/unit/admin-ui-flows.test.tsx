@@ -190,6 +190,7 @@ describe('admin UI flows', () => {
       />
     );
     expect(screen.queryByRole('button', { name: /Tandai Published/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Tolak$/i })).not.toBeInTheDocument();
     expect(screen.getByText(/Pengaju boleh mengirim sendiri pesan ini ke grup WA/i)).toBeInTheDocument();
   });
 

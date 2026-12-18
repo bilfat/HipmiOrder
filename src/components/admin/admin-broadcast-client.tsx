@@ -386,24 +386,24 @@ export function AdminBroadcastClient() {
                             </PrimaryButton>
                           )}
                           {!isRejected && (
-                            <>
-                              <SecondaryButton
-                                size="sm"
-                                disabled={isRowUpdating}
-                                onClick={() => setModalState({ order: row, mode: 'reschedule' })}
-                                icon={<CalendarClock size={13} />}
-                              >
-                                Reschedule
-                              </SecondaryButton>
-                              <DangerButton
-                                size="sm"
-                                disabled={isRowUpdating}
-                                onClick={() => setModalState({ order: row, mode: 'reject' })}
-                                icon={<CircleX size={13} />}
-                              >
-                                Tolak
-                              </DangerButton>
-                            </>
+                            <SecondaryButton
+                              size="sm"
+                              disabled={isRowUpdating}
+                              onClick={() => setModalState({ order: row, mode: 'reschedule' })}
+                              icon={<CalendarClock size={13} />}
+                            >
+                              Reschedule
+                            </SecondaryButton>
+                          )}
+                          {row.status === 'Review' && (
+                            <DangerButton
+                              size="sm"
+                              disabled={isRowUpdating}
+                              onClick={() => setModalState({ order: row, mode: 'reject' })}
+                              icon={<CircleX size={13} />}
+                            >
+                              Tolak
+                            </DangerButton>
                           )}
                           <SecondaryButton
                             size="sm"
