@@ -34,6 +34,13 @@ export function Modal({
   const reduce = useReducedMotion();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  const preventCloseRef = useRef(preventClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    preventCloseRef.current = preventClose;
+  }, [onClose, preventClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -42,16 +49,24 @@ export function Modal({
     document.body.style.overflow = 'hidden';
 
     const focusTimer = window.setTimeout(() => {
-      const firstFocusable = panelRef.current?.querySelector<HTMLElement>(
-        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      const panel = panelRef.current;
+      if (!panel) return;
+      // Avoid stealing focus if the user already focused a field inside the dialog.
+      if (document.activeElement && panel.contains(document.activeElement)) return;
+
+      const preferredField = panel.querySelector<HTMLElement>(
+        'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])'
       );
-      firstFocusable?.focus();
+      const fallbackFocusable = panel.querySelector<HTMLElement>(
+        'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+      );
+      (preferredField ?? fallbackFocusable)?.focus();
     }, 10);
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !preventClose) {
+      if (e.key === 'Escape' && !preventCloseRef.current) {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key === 'Tab' && panelRef.current) {
@@ -80,7 +95,7 @@ export function Modal({
       document.body.style.overflow = prevOverflow;
       previousFocusRef.current?.focus();
     };
-  }, [open, onClose, preventClose]);
+  }, [open]);
 
   return (
     <AnimatePresence>

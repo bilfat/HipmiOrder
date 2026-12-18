@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { Modal } from '@/components/ui/modal';
 import { BrandHeader } from '@/components/layout/brand-header';
 import { ModuleNavigation } from '@/components/layout/module-navigation';
 import { ResponsiveTable } from '@/components/ui/responsive-table';
@@ -115,5 +117,34 @@ describe('shared UI components', () => {
     const oldSched = screen.getByText(/15\.00 WIB/i);
     expect(oldSched.className).toMatch(/line-through/);
     expect(screen.getByText(/18\.00 WIB/i)).toBeInTheDocument();
+  });
+
+  it('Modal keeps input focus across parent re-renders with inline onClose handlers', async () => {
+    function ControlledModalWrapper() {
+      const [open, setOpen] = useState(true);
+      const [text, setText] = useState('');
+      return (
+        <Modal open={open} onClose={() => setOpen(false)} title="Form Uji">
+          <input
+            aria-label="Nama Uji"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+        </Modal>
+      );
+    }
+
+    render(<ControlledModalWrapper />);
+    const input = screen.getByLabelText('Nama Uji') as HTMLInputElement;
+    input.focus();
+    expect(document.activeElement).toBe(input);
+
+    fireEvent.change(input, { target: { value: 'a' } });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(document.activeElement).toBe(input);
+
+    fireEvent.change(input, { target: { value: 'abcde' } });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(document.activeElement).toBe(input);
   });
 });
