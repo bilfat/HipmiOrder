@@ -38,11 +38,11 @@ import { StatusTabStrip } from '@/components/ui/status-tab-strip';
 import { useToast } from '@/components/ui/toast';
 import { BroadcastDetailModal, type AdminBroadcastOrder } from './broadcast-detail-modal';
 
-type BroadcastTab = 'review' | 'antrean' | 'riwayat';
+type BroadcastTab = 'all' | 'review' | 'antrean' | 'riwayat';
 
 export function AdminBroadcastClient() {
   const { showToast } = useToast();
-  const [tab, setTab] = useState<BroadcastTab>('review');
+  const [tab, setTab] = useState<BroadcastTab>('all');
   const [stats, setStats] = useState<PublicBroadcastStats | null>(null);
   const [todayQueue, setTodayQueue] = useState<AdminTodayBroadcastItem[]>([]);
   const [wibToday, setWibToday] = useState('');
@@ -214,6 +214,7 @@ export function AdminBroadcastClient() {
               value={tab}
               onChange={switchTab}
               tabs={[
+                { id: 'all', label: 'Semua', count: stats?.total },
                 { id: 'review', label: 'Perlu Review', count: stats?.review },
                 { id: 'antrean', label: 'Antrean ACC', count: stats?.antrean },
                 { id: 'riwayat', label: 'Ditolak', count: stats?.rejected },
