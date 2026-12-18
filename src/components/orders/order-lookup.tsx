@@ -267,12 +267,14 @@ export function OrderLookup({ defaultTab = 'mekraf' }: OrderLookupProps) {
                   <td className="max-w-[280px] text-[12.5px] leading-relaxed text-[var(--text)] [overflow-wrap:anywhere]">
                     {row.pesan_ke_pengaju ||
                       (row.status === 'Review'
-                        ? 'Menunggu peninjauan admin.'
+                        ? 'Menunggu peninjauan admin Medkom.'
                         : row.status === 'ACC'
-                          ? 'Disetujui sesuai jadwal usulan.'
-                          : row.status === 'Published'
-                            ? 'Broadcast sudah dipublikasikan ke grup.'
-                            : 'Tidak ada keterangan tambahan.')}
+                          ? 'ACC: Silakan kirim ke grup WA sesuai jadwal final.'
+                          : row.status === 'Reschedule'
+                            ? 'Otomatis ACC: Silakan kirim ke grup WA sesuai jadwal final yang disesuaikan.'
+                            : row.status === 'Rejected'
+                              ? 'Pengajuan ditolak.'
+                              : 'Tidak ada keterangan tambahan.')}
                   </td>
                 </tr>
               ))}

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
+  CalendarCheck2,
   CalendarClock,
   Check,
   CircleX,
@@ -11,14 +12,18 @@ import {
   Eye,
   Layers,
   RefreshCw,
-  Send,
 } from 'lucide-react';
 import { BC_CATEGORIES, PAGE_SIZE } from '@/lib/constants';
 import { formatWibDateTime } from '@/lib/time';
 import { parseSafeHttpsUrl } from '@/lib/url';
 import { useAutoRefresh } from '@/lib/use-auto-refresh';
-import type { PaginationMeta, PublicBroadcastStats } from '@/types/api';
+import type {
+  AdminTodayBroadcastItem,
+  PaginationMeta,
+  PublicBroadcastStats,
+} from '@/types/api';
 import { ScheduleDisplay } from '@/components/orders/schedule-display';
+import { TodayBroadcastQueue } from '@/components/orders/today-broadcast-queue';
 import { OverdueBadge, StatusBadge, UrgentBadge } from '@/components/ui/badge';
 import { DangerButton, PrimaryButton, SecondaryButton } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -39,6 +44,8 @@ export function AdminBroadcastClient() {
   const { showToast } = useToast();
   const [tab, setTab] = useState<BroadcastTab>('review');
   const [stats, setStats] = useState<PublicBroadcastStats | null>(null);
+  const [todayQueue, setTodayQueue] = useState<AdminTodayBroadcastItem[]>([]);
+  const [wibToday, setWibToday] = useState('');
   const [items, setItems] = useState<AdminBroadcastOrder[]>([]);
   const [pagination, setPagination] = useState<PaginationMeta>({
     page: 1,
@@ -51,7 +58,6 @@ export function AdminBroadcastClient() {
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [jenisFilter, setJenisFilter] = useState('Semua');
   const [urgentFilter, setUrgentFilter] = useState('Semua');
-  const [historyStatus, setHistoryStatus] = useState('Semua');
   const [page, setPage] = useState(1);
 
   const [initialLoading, setInitialLoading] = useState(true);
@@ -86,7 +92,7 @@ export function AdminBroadcastClient() {
     paused: Boolean(modalState) || Boolean(updatingId),
   });
 
-  const handleQuickAction = async (row: AdminBroadcastOrder, action: 'ACC' | 'Published') => {
+  const handleQuickAcc = async (row: AdminBroadcastOrder) => {
     setUpdatingId(row.id_bc);
     try {
       const res = await fetch(`/api/admin/broadcast/${encodeURIComponent(row.id_bc)}`, {
@@ -94,7 +100,7 @@ export function AdminBroadcastClient() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           version: row.version,
-          action,
+          action: 'ACC',
           tanggalFinal: null,
           jamFinal: null,
           pesanKePengaju: null,
@@ -103,13 +109,13 @@ export function AdminBroadcastClient() {
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
-        showToast(json.message ?? 'Gagal memperbarui status broadcast.', 'error');
-        if (action === 'ACC' && json.code === 'SLOT_CONFLICT') {
+        showToast(json.message ?? 'Gagal menyetujui jadwal broadcast.', 'error');
+        if (json.code === 'SLOT_CONFLICT') {
           setModalState({ order: row, mode: 'reschedule' });
         }
         return;
       }
-      showToast(`Order ${row.id_bc} berhasil diperbarui (${action}).`);
+      showToast(`Order ${row.id_bc} disetujui (ACC). Pengaju boleh mengirim sesuai jadwal final.`);
       triggerReload();
     } catch {
       showToast('Koneksi bermasalah saat memperbarui status.', 'error');
@@ -125,9 +131,6 @@ export function AdminBroadcastClient() {
     if (debouncedQuery) params.set('q', debouncedQuery);
     if (jenisFilter !== 'Semua') params.set('jenisBc', jenisFilter);
     if (urgentFilter !== 'Semua') params.set('urgent', urgentFilter);
-    if (tab === 'riwayat' && historyStatus !== 'Semua') {
-      params.set('status', historyStatus);
-    }
     params.set('page', String(page));
 
     fetch(`/api/admin/broadcast?${params.toString()}`)
@@ -138,6 +141,8 @@ export function AdminBroadcastClient() {
           throw new Error(json.message ?? 'Gagal memuat data admin Broadcast.');
         }
         setStats(json.data.stats);
+        setTodayQueue(json.data.todayQueue ?? []);
+        setWibToday(json.data.wibToday ?? '');
         setItems(json.data.items);
         setPagination(json.data.pagination);
         setErrorMsg(null);
@@ -155,11 +160,10 @@ export function AdminBroadcastClient() {
     return () => {
       active = false;
     };
-  }, [tab, debouncedQuery, jenisFilter, urgentFilter, historyStatus, page, reloadTick]);
+  }, [tab, debouncedQuery, jenisFilter, urgentFilter, page, reloadTick]);
 
   const switchTab = (next: BroadcastTab) => {
     setTab(next);
-    setHistoryStatus('Semua');
     setPage(1);
   };
 
@@ -177,12 +181,29 @@ export function AdminBroadcastClient() {
       {initialLoading || !stats ? (
         <StatCardsSkeleton />
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          <StatCard label="Total Pengajuan" value={stats.total} icon={<Layers size={19} />} tone="maroon" />
-          <StatCard label="Perlu Review" value={stats.review} icon={<ClipboardCheck size={19} />} tone="amber" />
-          <StatCard label="Antrean Publish" value={stats.antrean} icon={<CalendarClock size={19} />} tone="blue" />
-          <StatCard label="Published" value={stats.published} icon={<Send size={19} />} tone="green" />
-        </div>
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            <StatCard label="Total Pengajuan" value={stats.total} icon={<Layers size={19} />} tone="maroon" />
+            <StatCard label="Perlu Review" value={stats.review} icon={<ClipboardCheck size={19} />} tone="amber" />
+            <StatCard label="Siap Kirim (ACC)" value={stats.antrean} icon={<CalendarClock size={19} />} tone="blue" />
+            <StatCard label="Antrean Hari Ini" value={stats.today} icon={<CalendarCheck2 size={19} />} tone="green" />
+          </div>
+
+          <TodayBroadcastQueue
+            wibToday={wibToday}
+            showNim
+            items={todayQueue.map((row) => ({
+              id_bc: row.id_bc,
+              senderName: row.nama_pengirim,
+              nim: row.nim,
+              nama_event: row.nama_event,
+              jenis_bc: row.jenis_bc,
+              jam_final: row.jam_final,
+              status: row.status,
+              urgent: row.urgent,
+            }))}
+          />
+        </>
       )}
 
       <section className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--surface-raised)] shadow-[var(--shadow-card)]">
@@ -194,14 +215,8 @@ export function AdminBroadcastClient() {
               onChange={switchTab}
               tabs={[
                 { id: 'review', label: 'Perlu Review', count: stats?.review },
-                { id: 'antrean', label: 'Antrean', count: stats?.antrean },
-                {
-                  id: 'riwayat',
-                  label: 'Riwayat',
-                  count: stats
-                    ? Math.max(0, stats.total - stats.review - stats.antrean)
-                    : undefined,
-                },
+                { id: 'antrean', label: 'Antrean ACC', count: stats?.antrean },
+                { id: 'riwayat', label: 'Ditolak', count: stats?.rejected },
               ]}
             />
 
@@ -252,22 +267,6 @@ export function AdminBroadcastClient() {
                   { value: 'false', label: 'Non-Urgent' },
                 ]}
               />
-              {tab === 'riwayat' && (
-                <FilterSelect
-                  value={historyStatus}
-                  onChange={(next) => {
-                    setHistoryStatus(next);
-                    setPage(1);
-                  }}
-                  ariaLabel="Filter status riwayat broadcast"
-                  className="w-36"
-                  options={[
-                    { value: 'Semua', label: 'Semua Riwayat' },
-                    { value: 'Published', label: 'Published' },
-                    { value: 'Rejected', label: 'Rejected' },
-                  ]}
-                />
-              )}
             </div>
           </div>
         </div>
@@ -303,7 +302,7 @@ export function AdminBroadcastClient() {
                 {items.map((row) => {
                   const safePoster = row.poster_url ? parseSafeHttpsUrl(row.poster_url) : null;
                   const isRowUpdating = updatingId === row.id_bc;
-                  const isTerminal = row.status === 'Published' || row.status === 'Rejected';
+                  const isRejected = row.status === 'Rejected';
 
                   return (
                     <tr key={row.id_bc}>
@@ -360,7 +359,7 @@ export function AdminBroadcastClient() {
                       </td>
                       <td className="min-w-[160px] max-w-[230px]">
                         <div className="space-y-1">
-                          <StatusBadge status={row.status} />
+                          <StatusBadge status={row.status} publicLabel />
                           {row.pesan_ke_pengaju && (
                             <p className="whitespace-pre-wrap text-[11.5px] text-[var(--muted)] [overflow-wrap:anywhere]">
                               Pesan: {row.pesan_ke_pengaju}
@@ -379,23 +378,13 @@ export function AdminBroadcastClient() {
                             <PrimaryButton
                               size="sm"
                               loading={isRowUpdating}
-                              onClick={() => handleQuickAction(row, 'ACC')}
+                              onClick={() => handleQuickAcc(row)}
                               icon={<Check size={13} />}
                             >
                               ACC
                             </PrimaryButton>
                           )}
-                          {(row.status === 'ACC' || row.status === 'Reschedule') && (
-                            <PrimaryButton
-                              size="sm"
-                              loading={isRowUpdating}
-                              onClick={() => handleQuickAction(row, 'Published')}
-                              icon={<Send size={13} />}
-                            >
-                              Published
-                            </PrimaryButton>
-                          )}
-                          {!isTerminal && (
+                          {!isRejected && (
                             <>
                               <SecondaryButton
                                 size="sm"

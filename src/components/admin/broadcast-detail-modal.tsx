@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CalendarClock, Check, CircleX, Copy, Send } from 'lucide-react';
+import { CalendarClock, Check, CircleX, Copy } from 'lucide-react';
 import { BC_SLOT_LABELS, BC_TIME_SLOTS, type BcTimeSlot } from '@/lib/constants';
 import { formatWibDateTime } from '@/lib/time';
 import type { BcOrderRow } from '@/types/database';
@@ -61,7 +61,7 @@ function BroadcastDetailModalInner({
 
   const [copiedText, setCopiedText] = useState(false);
   const [mode, setMode] = useState<'view' | 'reschedule' | 'reject'>(initialMode);
-  const [confirmAction, setConfirmAction] = useState<'ACC' | 'Published' | 'Rejected' | null>(null);
+  const [confirmAction, setConfirmAction] = useState<'ACC' | 'Rejected' | null>(null);
 
   const [tanggalFinal, setTanggalFinal] = useState(order.tanggal_final ?? order.tanggal_request);
   const [jamFinal, setJamFinal] = useState<BcTimeSlot>(order.jam_final ?? order.jam_request);
@@ -81,7 +81,7 @@ function BroadcastDetailModalInner({
     }
   };
 
-  const submitDecision = async (action: 'ACC' | 'Reschedule' | 'Rejected' | 'Published') => {
+  const submitDecision = async (action: 'ACC' | 'Reschedule' | 'Rejected') => {
     setSubmitting(true);
     setErrorMsg(null);
     try {
@@ -118,9 +118,8 @@ function BroadcastDetailModalInner({
     }
   };
 
-  const isTerminal = order.status === 'Published' || order.status === 'Rejected';
+  const isRejected = order.status === 'Rejected';
   const canAcc = order.status === 'Review';
-  const canPublish = order.status === 'ACC' || order.status === 'Reschedule';
 
   return (
     <>
@@ -138,7 +137,7 @@ function BroadcastDetailModalInner({
       >
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={order.status} />
+            <StatusBadge status={order.status} publicLabel />
             {order.urgent && <UrgentBadge />}
             {order.isPastDue && <OverdueBadge label="Jadwal terlewat" />}
             <span className="text-[12px] text-[var(--muted)]">
@@ -224,8 +223,14 @@ function BroadcastDetailModalInner({
             </div>
           )}
 
-          {!isTerminal && (
+          {!isRejected && (
             <div className="space-y-4 rounded-[16px] border border-[var(--border)] bg-[var(--surface)] p-4">
+              {(order.status === 'ACC' || order.status === 'Reschedule') && (
+                <div className="rounded-[12px] border border-[#22673B]/20 bg-[#E7F4E9] px-3.5 py-2.5 text-[12.5px] font-medium text-[#22673B]">
+                  Order sudah ACC. Pengaju boleh mengirim sendiri pesan ini ke grup WA sesuai jadwal
+                  final di atas.
+                </div>
+              )}
               <div>
                 <label
                   htmlFor="admin-bc-catatan"
@@ -251,15 +256,7 @@ function BroadcastDetailModalInner({
                       onClick={() => setConfirmAction('ACC')}
                       icon={<Check size={16} />}
                     >
-                      ACC
-                    </PrimaryButton>
-                  )}
-                  {canPublish && (
-                    <PrimaryButton
-                      onClick={() => setConfirmAction('Published')}
-                      icon={<Send size={16} />}
-                    >
-                      Tandai Published
+                      ACC Jadwal
                     </PrimaryButton>
                   )}
                   <SecondaryButton
@@ -411,18 +408,8 @@ function BroadcastDetailModalInner({
         description={`Order ${order.id_bc} akan disetujui sesuai jadwal usulan (${formatWibDateTime(
           order.tanggal_request,
           order.jam_request
-        )}) dan dikunci dalam antrean.`}
+        )}) dan pengaju boleh mengirim ke grup WA pada waktu tersebut.`}
         confirmLabel="Ya, ACC"
-      />
-
-      <ConfirmationDialog
-        open={confirmAction === 'Published'}
-        onClose={() => setConfirmAction(null)}
-        onConfirm={() => submitDecision('Published')}
-        loading={submitting}
-        title="Tandai Sudah Dipublikasikan?"
-        description={`Pastikan isi broadcast ${order.id_bc} sudah benar-benar dikirim manual ke grup tujuan. Status Published tidak dapat dikembalikan.`}
-        confirmLabel="Ya, Tandai Published"
       />
 
       <ConfirmationDialog

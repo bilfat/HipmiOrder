@@ -32,7 +32,7 @@ export async function listAdminBroadcast(params: {
   const today = getWibTodayString();
   const nowTime = getWibTimeString();
 
-  const [listRes, totalRes, reviewRes, antreanRes, publishedRes] = await Promise.all([
+  const [listRes, totalRes, reviewRes, antreanRes, rejectedRes, todayQueueRes] = await Promise.all([
     supabase.rpc('rpc_list_admin_broadcast', {
       p_tab: params.tab ?? 'all',
       p_q: searchTerm || null,
@@ -53,20 +53,51 @@ export async function listAdminBroadcast(params: {
     supabase
       .from('bc_orders')
       .select('*', { count: 'exact', head: true })
-      .eq('status', 'Published'),
+      .eq('status', 'Rejected'),
+    supabase
+      .from('bc_orders')
+      .select('id_bc, nama_pengirim, nim, nama_event, jenis_bc, jam_final, status, urgent')
+      .eq('tanggal_final', today)
+      .in('status', ['ACC', 'Reschedule'])
+      .order('jam_final', { ascending: true })
+      .order('created_at', { ascending: true }),
   ]);
 
   if (listRes.error) throw listRes.error;
   if (totalRes.error) throw totalRes.error;
   if (reviewRes.error) throw reviewRes.error;
   if (antreanRes.error) throw antreanRes.error;
-  if (publishedRes.error) throw publishedRes.error;
+  if (rejectedRes.error) throw rejectedRes.error;
+  if (todayQueueRes.error) throw todayQueueRes.error;
+
+  const todayQueue = (
+    (todayQueueRes.data ?? []) as Array<{
+      id_bc: string;
+      nama_pengirim: string;
+      nim: string;
+      nama_event: string;
+      jenis_bc: string;
+      jam_final: string;
+      status: string;
+      urgent: boolean;
+    }>
+  ).map((row) => ({
+    id_bc: row.id_bc,
+    nama_pengirim: row.nama_pengirim,
+    nim: row.nim,
+    nama_event: row.nama_event,
+    jenis_bc: row.jenis_bc,
+    jam_final: row.jam_final,
+    status: row.status,
+    urgent: Boolean(row.urgent),
+  }));
 
   const stats = {
     total: totalRes.count ?? 0,
     review: reviewRes.count ?? 0,
     antrean: antreanRes.count ?? 0,
-    published: publishedRes.count ?? 0,
+    today: todayQueue.length,
+    rejected: rejectedRes.count ?? 0,
   };
 
   const rows = (listRes.data ?? []) as Array<
@@ -103,6 +134,7 @@ export async function listAdminBroadcast(params: {
     stats,
     wibToday: today,
     wibNowTime: nowTime,
+    todayQueue,
     items,
     pagination: {
       page,
@@ -137,7 +169,7 @@ export async function decideAdminBroadcast(
   idBc: string,
   input: {
     version: number;
-    action: 'ACC' | 'Reschedule' | 'Rejected' | 'Published';
+    action: 'ACC' | 'Reschedule' | 'Rejected';
     tanggalFinal?: string | null;
     jamFinal?: string | null;
     pesanKePengaju?: string | null;

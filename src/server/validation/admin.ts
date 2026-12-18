@@ -31,7 +31,7 @@ export const updateMekrafAdminSchema = z
 export const decideBroadcastAdminSchema = z
   .object({
     version: z.number().int().positive(),
-    action: z.enum(['ACC', 'Reschedule', 'Rejected', 'Published']),
+    action: z.enum(['ACC', 'Reschedule', 'Rejected']),
     tanggalFinal: z
       .string()
       .trim()

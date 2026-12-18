@@ -87,7 +87,7 @@ export async function listPublicBroadcast(params: {
   const wibToday = getWibTodayString();
   const activeDayFilter = `tanggal_final.gte.${wibToday},and(tanggal_final.is.null,tanggal_request.gte.${wibToday})`;
 
-  const [listRes, totalRes, reviewRes, antreanRes, publishedRes] = await Promise.all([
+  const [listRes, totalRes, reviewRes, antreanRes, rejectedRes, todayQueueRes] = await Promise.all([
     supabase.rpc('rpc_list_public_broadcast', {
       p_q: searchTerm || null,
       p_status: statusFilter,
@@ -110,20 +110,49 @@ export async function listPublicBroadcast(params: {
       .from('bc_orders')
       .select('*', { count: 'exact', head: true })
       .or(activeDayFilter)
-      .eq('status', 'Published'),
+      .eq('status', 'Rejected'),
+    supabase
+      .from('bc_orders')
+      .select('id_bc, nama_pengirim, nama_event, jenis_bc, jam_final, status, urgent')
+      .eq('tanggal_final', wibToday)
+      .in('status', ['ACC', 'Reschedule'])
+      .order('jam_final', { ascending: true })
+      .order('created_at', { ascending: true }),
   ]);
 
   if (listRes.error) throw listRes.error;
   if (totalRes.error) throw totalRes.error;
   if (reviewRes.error) throw reviewRes.error;
   if (antreanRes.error) throw antreanRes.error;
-  if (publishedRes.error) throw publishedRes.error;
+  if (rejectedRes.error) throw rejectedRes.error;
+  if (todayQueueRes.error) throw todayQueueRes.error;
+
+  const todayQueue = (
+    (todayQueueRes.data ?? []) as Array<{
+      id_bc: string;
+      nama_pengirim: string;
+      nama_event: string;
+      jenis_bc: string;
+      jam_final: string;
+      status: string;
+      urgent: boolean;
+    }>
+  ).map((row) => ({
+    id_bc: row.id_bc,
+    namaPengirim: maskPersonName(row.nama_pengirim),
+    nama_event: row.nama_event,
+    jenis_bc: row.jenis_bc,
+    jam_final: row.jam_final,
+    status: row.status,
+    urgent: Boolean(row.urgent),
+  }));
 
   const stats = {
     total: totalRes.count ?? 0,
     review: reviewRes.count ?? 0,
     antrean: antreanRes.count ?? 0,
-    published: publishedRes.count ?? 0,
+    today: todayQueue.length,
+    rejected: rejectedRes.count ?? 0,
   };
 
   const rows = (listRes.data ?? []) as Array<BroadcastSortableRow & { total_count?: number }>;
@@ -146,6 +175,8 @@ export async function listPublicBroadcast(params: {
 
   return {
     stats,
+    wibToday,
+    todayQueue,
     items,
     pagination: {
       page,

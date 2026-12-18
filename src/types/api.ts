@@ -45,7 +45,29 @@ export interface PublicBroadcastStats {
   total: number;
   review: number;
   antrean: number;
-  published: number;
+  today: number;
+  rejected: number;
+}
+
+export interface TodayBroadcastItem {
+  id_bc: string;
+  namaPengirim: string;
+  nama_event: string;
+  jenis_bc: string;
+  jam_final: string;
+  status: string;
+  urgent: boolean;
+}
+
+export interface AdminTodayBroadcastItem {
+  id_bc: string;
+  nama_pengirim: string;
+  nim: string;
+  nama_event: string;
+  jenis_bc: string;
+  jam_final: string;
+  status: string;
+  urgent: boolean;
 }
 
 export interface PaginationMeta {

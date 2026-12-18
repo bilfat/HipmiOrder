@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
+  CalendarCheck2,
   CalendarClock,
   ClipboardCheck,
   ClipboardList,
@@ -9,7 +10,6 @@ import {
   Plus,
   RefreshCw,
   SearchX,
-  Send,
 } from 'lucide-react';
 import { PAGE_SIZE } from '@/lib/constants';
 import { useAutoRefresh } from '@/lib/use-auto-refresh';
@@ -18,6 +18,7 @@ import type {
   PublicBroadcastItem,
   PublicBroadcastStats,
   PublicMeta,
+  TodayBroadcastItem,
 } from '@/types/api';
 import { BroadcastOrderFormModal } from '@/components/forms/broadcast-order-form';
 import { PrimaryButton, SecondaryButton } from '@/components/ui/button';
@@ -31,10 +32,13 @@ import { StatusTabStrip } from '@/components/ui/status-tab-strip';
 import { SuccessDialog } from '@/components/ui/success-dialog';
 import { BroadcastTable } from './broadcast-table';
 import { OrderLookupModal } from './order-lookup';
+import { TodayBroadcastQueue } from './today-broadcast-queue';
 
 export function BroadcastDashboardClient() {
   const [meta, setMeta] = useState<PublicMeta | null>(null);
   const [stats, setStats] = useState<PublicBroadcastStats | null>(null);
+  const [todayQueue, setTodayQueue] = useState<TodayBroadcastItem[]>([]);
+  const [wibToday, setWibToday] = useState('');
   const [items, setItems] = useState<PublicBroadcastItem[]>([]);
   const [pagination, setPagination] = useState<PaginationMeta>({
     page: 1,
@@ -46,7 +50,7 @@ export function BroadcastDashboardClient() {
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<
-    'Semua' | 'Antrean' | 'Review' | 'Published' | 'Rejected'
+    'Semua' | 'Antrean' | 'Review' | 'Rejected'
   >('Semua');
   const [page, setPage] = useState(1);
 
@@ -113,6 +117,8 @@ export function BroadcastDashboardClient() {
           throw new Error(json.message ?? 'Gagal memuat daftar broadcast.');
         }
         setStats(json.data.stats);
+        setTodayQueue(json.data.todayQueue ?? []);
+        setWibToday(json.data.wibToday ?? '');
         setItems(json.data.items);
         setPagination(json.data.pagination);
         setErrorMsg(null);
@@ -154,32 +160,47 @@ export function BroadcastDashboardClient() {
       {initialLoading || !stats ? (
         <StatCardsSkeleton />
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          <StatCard
-            label="Total Pengajuan"
-            value={stats.total}
-            icon={<Layers size={19} />}
-            tone="maroon"
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            <StatCard
+              label="Total Pengajuan"
+              value={stats.total}
+              icon={<Layers size={19} />}
+              tone="maroon"
+            />
+            <StatCard
+              label="Menunggu Review"
+              value={stats.review}
+              icon={<ClipboardCheck size={19} />}
+              tone="amber"
+            />
+            <StatCard
+              label="Siap Kirim (ACC)"
+              value={stats.antrean}
+              icon={<CalendarClock size={19} />}
+              tone="blue"
+            />
+            <StatCard
+              label="Antrean Hari Ini"
+              value={stats.today}
+              icon={<CalendarCheck2 size={19} />}
+              tone="green"
+            />
+          </div>
+
+          <TodayBroadcastQueue
+            wibToday={wibToday}
+            items={todayQueue.map((row) => ({
+              id_bc: row.id_bc,
+              senderName: row.namaPengirim,
+              nama_event: row.nama_event,
+              jenis_bc: row.jenis_bc,
+              jam_final: row.jam_final,
+              status: row.status,
+              urgent: row.urgent,
+            }))}
           />
-          <StatCard
-            label="Menunggu Review"
-            value={stats.review}
-            icon={<ClipboardCheck size={19} />}
-            tone="amber"
-          />
-          <StatCard
-            label="Antrean Publish"
-            value={stats.antrean}
-            icon={<CalendarClock size={19} />}
-            tone="blue"
-          />
-          <StatCard
-            label="Published"
-            value={stats.published}
-            icon={<Send size={19} />}
-            tone="green"
-          />
-        </div>
+        </>
       )}
 
       <section className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--surface-raised)] shadow-[var(--shadow-card)]">
@@ -212,10 +233,9 @@ export function BroadcastDashboardClient() {
               }}
               tabs={[
                 { id: 'Semua', label: 'Semua', count: stats?.total },
-                { id: 'Antrean', label: 'Antrean', count: stats?.antrean },
+                { id: 'Antrean', label: 'Antrean ACC', count: stats?.antrean },
                 { id: 'Review', label: 'Review', count: stats?.review },
-                { id: 'Published', label: 'Published', count: stats?.published },
-                { id: 'Rejected', label: 'Ditolak' },
+                { id: 'Rejected', label: 'Ditolak', count: stats?.rejected },
               ]}
             />
             <SecondaryButton
@@ -297,7 +317,7 @@ export function BroadcastDashboardClient() {
         open={Boolean(successId)}
         onClose={() => setSuccessId(null)}
         orderId={successId ?? ''}
-        helperText="Pengajuan broadcast berstatus Menunggu Review. Gunakan menu Cek Pengajuan dan masukkan NIM kamu untuk melihat jadwal final serta alasan penyesuaian/penolakan."
+        helperText="Pengajuan broadcast berstatus Menunggu Review. Setelah di-ACC atau disesuaikan jadwalnya oleh admin, kamu boleh mengirim ke grup WA sesuai jadwal final. Cek status lewat menu Cek Pengajuan dengan NIM."
       />
 
       <OrderLookupModal

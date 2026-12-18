@@ -8,6 +8,7 @@ import { ResponsiveTable } from '@/components/ui/responsive-table';
 import { LinkResult } from '@/components/orders/link-result';
 import { MekrafStatusTabs } from '@/components/orders/mekraf-status-tabs';
 import { ScheduleDisplay } from '@/components/orders/schedule-display';
+import { TodayBroadcastQueue } from '@/components/orders/today-broadcast-queue';
 
 describe('shared UI components', () => {
   it('BrandHeader unifies logo, module tabs, and actions inside one sticky navbar', () => {
@@ -174,5 +175,35 @@ describe('shared UI components', () => {
 
     fireEvent.click(selesaiTab);
     expect(onChange).toHaveBeenCalledWith('Selesai');
+  });
+
+  it('TodayBroadcastQueue renders today WIB queue with optional NIM column and empty state', () => {
+    const { rerender } = render(
+      <TodayBroadcastQueue
+        wibToday="2026-12-18"
+        items={[
+          {
+            id_bc: 'BC-T1',
+            senderName: 'Rina A.',
+            nama_event: 'Open Recruitment',
+            jenis_bc: 'Oprec',
+            jam_final: '09:00',
+            status: 'Reschedule',
+            urgent: true,
+          },
+        ]}
+      />
+    );
+
+    expect(screen.getByText(/Antrean Kirim Hari Ini/i)).toBeInTheDocument();
+    expect(screen.getByText('09.00 WIB')).toBeInTheDocument();
+    expect(screen.getByText('Rina A.')).toBeInTheDocument();
+    expect(screen.getByText(/ACC · Jadwal Disesuaikan/i)).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'NIM' })).not.toBeInTheDocument();
+
+    rerender(<TodayBroadcastQueue wibToday="2026-12-18" showNim items={[]} />);
+    expect(
+      screen.getByText(/Belum ada antrean broadcast berstatus ACC untuk dikirim hari ini/i)
+    ).toBeInTheDocument();
   });
 });

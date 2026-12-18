@@ -106,7 +106,7 @@ describe('admin UI flows', () => {
     expect(screen.getByLabelText(/Link Hasil Desain/i)).toBeInTheDocument();
   });
 
-  it('BroadcastDetailModal copies broadcast text, handles 409 SLOT_CONFLICT inline on Reschedule, and supports Published when ACC', async () => {
+  it('BroadcastDetailModal copies broadcast text, handles 409 SLOT_CONFLICT inline on Reschedule, and treats ACC as approved to send', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
 
@@ -154,7 +154,7 @@ describe('admin UI flows', () => {
       expect(writeText).toHaveBeenCalledWith('Halo teman-teman, ayo daftar Oprec HIPMI!')
     );
 
-    expect(screen.getByRole('button', { name: /^ACC$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /ACC Jadwal/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Atur Ulang Jadwal/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Tolak/i })).toBeInTheDocument();
 
@@ -189,7 +189,8 @@ describe('admin UI flows', () => {
         onUpdated={vi.fn()}
       />
     );
-    expect(screen.getByRole('button', { name: /Tandai Published/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Tandai Published/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/Pengaju boleh mengirim sendiri pesan ini ke grup WA/i)).toBeInTheDocument();
   });
 
   it('SuperUsersClient shows one-time resetLink modal after create and prevents editing email', async () => {
@@ -385,7 +386,20 @@ describe('admin UI flows', () => {
         json: async () => ({
           success: true,
           data: {
-            stats: { total: 1, review: 1, antrean: 0, published: 0 },
+            stats: { total: 2, review: 1, antrean: 1, today: 1, rejected: 0 },
+            wibToday: '2026-12-18',
+            todayQueue: [
+              {
+                id_bc: 'BC-TODAY',
+                nama_pengirim: 'Rina',
+                nim: '1101220088',
+                nama_event: 'Kajian Jumat',
+                jenis_bc: 'Reminder Event',
+                jam_final: '12:00',
+                status: 'ACC',
+                urgent: false,
+              },
+            ],
             pagination: { page: 1, pageSize: 50, totalItems: 1, totalPages: 1 },
             items: [
               {
@@ -426,7 +440,9 @@ describe('admin UI flows', () => {
         json: async () => ({
           success: true,
           data: {
-            stats: { total: 1, review: 0, antrean: 1, published: 0 },
+            stats: { total: 2, review: 0, antrean: 2, today: 1, rejected: 0 },
+            wibToday: '2026-12-18',
+            todayQueue: [],
             pagination: { page: 1, pageSize: 50, totalItems: 0, totalPages: 1 },
             items: [],
           },
@@ -437,6 +453,8 @@ describe('admin UI flows', () => {
     render(<AdminBroadcastClient />);
 
     expect(await screen.findByText('Webinar Nasional')).toBeInTheDocument();
+    expect(screen.getByText('Kajian Jumat')).toBeInTheDocument();
+    expect(screen.getByText('12.00 WIB')).toBeInTheDocument();
     expect(screen.queryByText('Yuk daftar Webinar Nasional HIPMI!')).not.toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /Perlu Review/i })).toHaveTextContent('1');
     expect(screen.getByRole('link', { name: /Lihat Poster/i })).toHaveAttribute(
