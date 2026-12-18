@@ -33,9 +33,9 @@ async function main() {
   if (!url || !secretKey) {
     throw new Error('Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY/SUPABASE_SECRET_KEY.');
   }
-  if (!email || !password || password.length < 12) {
+  if (!email || !password || password.length < 8) {
     throw new Error(
-      'Set BOOTSTRAP_SUPER_ADMIN_EMAIL and BOOTSTRAP_SUPER_ADMIN_PASSWORD (min 12 chars).'
+      'Set BOOTSTRAP_SUPER_ADMIN_EMAIL and BOOTSTRAP_SUPER_ADMIN_PASSWORD (min 8 chars).'
     );
   }
 
