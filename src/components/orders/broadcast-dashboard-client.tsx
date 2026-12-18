@@ -1,0 +1,284 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import {
+  CalendarClock,
+  ClipboardCheck,
+  ClipboardList,
+  Layers,
+  Plus,
+  RefreshCw,
+  SearchX,
+  Send,
+} from 'lucide-react';
+import { BC_STATUSES, PAGE_SIZE } from '@/lib/constants';
+import type {
+  PaginationMeta,
+  PublicBroadcastItem,
+  PublicBroadcastStats,
+  PublicMeta,
+} from '@/types/api';
+import { BroadcastOrderFormModal } from '@/components/forms/broadcast-order-form';
+import { PrimaryButton, SecondaryButton } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { ErrorState } from '@/components/ui/error-state';
+import { FilterSelect } from '@/components/ui/filter-select';
+import { Pagination } from '@/components/ui/pagination';
+import { SearchInput } from '@/components/ui/search-input';
+import { StatCardsSkeleton, TableSkeleton } from '@/components/ui/skeleton';
+import { StatCard } from '@/components/ui/stat-card';
+import { SuccessDialog } from '@/components/ui/success-dialog';
+import { BroadcastTable } from './broadcast-table';
+import { OrderLookupModal } from './order-lookup';
+
+export function BroadcastDashboardClient() {
+  const [meta, setMeta] = useState<PublicMeta | null>(null);
+  const [stats, setStats] = useState<PublicBroadcastStats | null>(null);
+  const [items, setItems] = useState<PublicBroadcastItem[]>([]);
+  const [pagination, setPagination] = useState<PaginationMeta>({
+    page: 1,
+    pageSize: PAGE_SIZE,
+    totalItems: 0,
+    totalPages: 1,
+  });
+
+  const [searchInput, setSearchInput] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('Semua');
+  const [page, setPage] = useState(1);
+
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [fetching, setFetching] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [successId, setSuccessId] = useState<string | null>(null);
+  const [lookupOpen, setLookupOpen] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(searchInput.trim());
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
+  const fetchMeta = useCallback(async () => {
+    try {
+      const res = await fetch('/api/public/meta');
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setMeta(json.data);
+      }
+    } catch {
+      // Non-fatal
+    }
+  }, []);
+
+  const fetchList = useCallback(async () => {
+    setFetching(true);
+    setErrorMsg(null);
+    try {
+      const params = new URLSearchParams();
+      if (debouncedQuery) params.set('q', debouncedQuery);
+      if (statusFilter !== 'Semua') params.set('status', statusFilter);
+      params.set('page', String(page));
+
+      const res = await fetch(`/api/public/broadcast?${params.toString()}`);
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.message ?? 'Gagal memuat daftar broadcast.');
+      }
+
+      setStats(json.data.stats);
+      setItems(json.data.items);
+      setPagination(json.data.pagination);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal memuat daftar broadcast.');
+    } finally {
+      setInitialLoading(false);
+      setFetching(false);
+    }
+  }, [debouncedQuery, statusFilter, page]);
+
+  useEffect(() => {
+    fetchMeta();
+  }, [fetchMeta]);
+
+  useEffect(() => {
+    fetchList();
+  }, [fetchList]);
+
+  const handleOrderCreated = (createdId: string) => {
+    setFormOpen(false);
+    window.setTimeout(() => {
+      setSuccessId(createdId);
+    }, 170);
+    setPage(1);
+    fetchList();
+    fetchMeta();
+  };
+
+  const isFiltered = Boolean(debouncedQuery || statusFilter !== 'Semua');
+
+  return (
+    <div className="space-y-5 sm:space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-editorial text-[24px] sm:text-[28px] font-semibold leading-tight text-[var(--text)]">
+          Order Broadcast
+        </h1>
+      </div>
+
+      {initialLoading || !stats ? (
+        <StatCardsSkeleton />
+      ) : (
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <StatCard
+            label="Total Pengajuan"
+            value={stats.total}
+            icon={<Layers size={19} />}
+            tone="maroon"
+          />
+          <StatCard
+            label="Menunggu Review"
+            value={stats.review}
+            icon={<ClipboardCheck size={19} />}
+            tone="amber"
+          />
+          <StatCard
+            label="Antrean Publish"
+            value={stats.antrean}
+            icon={<CalendarClock size={19} />}
+            tone="blue"
+          />
+          <StatCard
+            label="Published"
+            value={stats.published}
+            icon={<Send size={19} />}
+            tone="green"
+          />
+        </div>
+      )}
+
+      <section className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--surface-raised)] shadow-[var(--shadow-card)]">
+        <div className="space-y-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-4 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-[16px] sm:text-[17px] font-semibold text-[var(--text)]">
+              Antrean dan Daftar Pengajuan
+            </h2>
+            <PrimaryButton
+              onClick={() => setFormOpen(true)}
+              icon={<Plus size={16} />}
+              className="w-full sm:w-auto"
+            >
+              Tambah Pengajuan
+            </PrimaryButton>
+          </div>
+
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            <SearchInput
+              value={searchInput}
+              onChange={setSearchInput}
+              placeholder="Cari nama pengirim, NIM, event, atau ID..."
+              ariaLabel="Cari pengajuan Order Broadcast"
+              className="sm:flex-1"
+            />
+            <div className="flex items-center gap-2">
+              <FilterSelect
+                value={statusFilter}
+                onChange={(next) => {
+                  setStatusFilter(next);
+                  setPage(1);
+                }}
+                ariaLabel="Filter status Order Broadcast"
+                className="flex-1 sm:w-48"
+                options={[
+                  { value: 'Semua', label: 'Semua Status' },
+                  { value: 'Antrean', label: 'Antrean (ACC + Reschedule)' },
+                  ...BC_STATUSES.map((s) => ({ value: s, label: s })),
+                ]}
+              />
+              <SecondaryButton
+                size="md"
+                onClick={fetchList}
+                disabled={fetching}
+                aria-label="Muat ulang daftar broadcast"
+                icon={
+                  <RefreshCw size={15} className={fetching ? 'animate-spin' : undefined} />
+                }
+              >
+                <span className="hidden md:inline">Refresh</span>
+              </SecondaryButton>
+            </div>
+          </div>
+        </div>
+
+        {initialLoading || (fetching && items.length === 0) ? (
+          <TableSkeleton rows={6} columns={8} />
+        ) : errorMsg ? (
+          <ErrorState message={errorMsg} onRetry={fetchList} />
+        ) : items.length === 0 && isFiltered ? (
+          <EmptyState
+            icon={<SearchX size={24} />}
+            title="Pengajuan tidak ditemukan"
+            description="Coba ubah kata kunci pencarian atau reset filter status."
+            action={
+              <SecondaryButton
+                onClick={() => {
+                  setSearchInput('');
+                  setDebouncedQuery('');
+                  setStatusFilter('Semua');
+                  setPage(1);
+                }}
+              >
+                Reset Filter
+              </SecondaryButton>
+            }
+          />
+        ) : items.length === 0 ? (
+          <EmptyState
+            icon={<ClipboardList size={24} />}
+            title="Belum ada pengajuan broadcast"
+            description="Ajukan broadcast event atau informasi internal agar dijadwalkan oleh admin."
+            action={
+              <PrimaryButton onClick={() => setFormOpen(true)} icon={<Plus size={16} />}>
+                Tambah Pengajuan
+              </PrimaryButton>
+            }
+          />
+        ) : (
+          <div className={fetching ? 'opacity-60 transition-opacity' : undefined}>
+            <BroadcastTable items={items} onCheckDetail={() => setLookupOpen(true)} />
+            <Pagination
+              page={pagination.page}
+              totalPages={pagination.totalPages}
+              totalItems={pagination.totalItems}
+              pageSize={pagination.pageSize}
+              onPageChange={setPage}
+            />
+          </div>
+        )}
+      </section>
+
+      <BroadcastOrderFormModal
+        open={formOpen}
+        onClose={() => setFormOpen(false)}
+        meta={meta}
+        onSuccess={handleOrderCreated}
+      />
+
+      <SuccessDialog
+        open={Boolean(successId)}
+        onClose={() => setSuccessId(null)}
+        orderId={successId ?? ''}
+        helperText="Pengajuan broadcast berstatus Menunggu Review. Gunakan menu Cek Pengajuan dan masukkan NIM kamu untuk melihat jadwal final serta alasan penyesuaian/penolakan."
+      />
+
+      <OrderLookupModal
+        open={lookupOpen}
+        onClose={() => setLookupOpen(false)}
+        defaultTab="broadcast"
+      />
+    </div>
+  );
+}
