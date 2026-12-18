@@ -1,11 +1,25 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { BrandHeader } from '@/components/layout/brand-header';
 import { ModuleNavigation } from '@/components/layout/module-navigation';
 import { ResponsiveTable } from '@/components/ui/responsive-table';
 import { LinkResult } from '@/components/orders/link-result';
 import { ScheduleDisplay } from '@/components/orders/schedule-display';
 
 describe('shared UI components', () => {
+  it('BrandHeader unifies logo, module tabs, and actions inside one sticky navbar', () => {
+    const { container } = render(
+      <BrandHeader user={null} activePath="/mekraf" onOpenLookup={vi.fn()} />
+    );
+
+    const header = container.querySelector('header');
+    expect(header).toBeInTheDocument();
+    expect(header?.className).toContain('sticky');
+    expect(header).toContainElement(screen.getByRole('link', { name: /Order Mekraf/i }));
+    expect(header).toContainElement(screen.getByRole('link', { name: /Order Broadcast/i }));
+    expect(header).toContainElement(screen.getByRole('button', { name: /Cek Pengajuan/i }));
+  });
+
   it('ModuleNavigation renders role-specific links and marks active route with aria-current="page"', () => {
     const { rerender } = render(<ModuleNavigation activePath="/mekraf" role={null} />);
     expect(screen.getByRole('link', { name: /Order Mekraf/i })).toHaveAttribute(

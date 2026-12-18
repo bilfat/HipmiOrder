@@ -318,6 +318,13 @@ describe('public services & routes', () => {
     mockFrom.mockImplementation(() => makeQueryChain({ data: null, count: 1, error: null }));
 
     const listRes = await listPublicBroadcast({ page: 1 });
+    expect(mockRpc).toHaveBeenCalledWith(
+      'rpc_list_public_broadcast',
+      expect.objectContaining({
+        p_limit: 50,
+        p_wib_today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      })
+    );
     expect(listRes.items[0].namaPengirim).toBe('Dian P.');
     expect(listRes.items[0]).not.toHaveProperty('pesan_ke_pengaju');
     expect(listRes.items[0]).not.toHaveProperty('isi_bc');

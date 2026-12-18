@@ -73,44 +73,57 @@ export function getNavItemsForRole(role: AdminRole | null): NavItem[] {
 interface ModuleNavigationProps {
   activePath: string;
   role: AdminRole | null;
+  embedded?: boolean;
 }
 
-export function ModuleNavigation({ activePath, role }: ModuleNavigationProps) {
+export function ModuleNavigation({
+  activePath,
+  role,
+  embedded = false,
+}: ModuleNavigationProps) {
   const reduce = useReducedMotion();
   const items = getNavItemsForRole(role);
 
-  return (
-    <GlassSurface className="w-fit max-w-full p-1.5">
-      <nav aria-label="Navigasi modul">
-        <div className="nav-scroller flex min-w-0 items-center gap-1 overflow-x-auto">
-          {items.map(({ href, label, icon: Icon, match }) => {
-            const active = match(activePath);
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? 'page' : undefined}
-                className={`relative isolate flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[13px] font-medium transition-colors cursor-pointer ${
-                  active
-                    ? 'text-white'
-                    : 'text-[var(--text)] hover:bg-[var(--brand-soft)]/70'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    aria-hidden
-                    layoutId="arthakarsa-module-pill"
-                    transition={reduce ? { duration: 0 } : pillSpring}
-                    className="absolute inset-0 -z-10 rounded-full bg-[var(--brand)] shadow-[0_2px_10px_rgba(50,16,24,0.2)]"
-                  />
-                )}
-                <Icon size={17} strokeWidth={1.9} aria-hidden />
-                <span>{label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
-    </GlassSurface>
+  const navContent = (
+    <nav aria-label="Navigasi modul" className="min-w-0 max-w-full">
+      <div className="nav-scroller flex min-w-0 items-center gap-1 overflow-x-auto">
+        {items.map(({ href, label, icon: Icon, match }) => {
+          const active = match(activePath);
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? 'page' : undefined}
+              className={`relative isolate flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-[13px] font-medium transition-colors cursor-pointer ${
+                active
+                  ? 'text-white'
+                  : 'text-[var(--text)] hover:bg-[var(--brand-soft)]/70'
+              }`}
+            >
+              {active && (
+                <motion.span
+                  aria-hidden
+                  layoutId="arthakarsa-module-pill"
+                  transition={reduce ? { duration: 0 } : pillSpring}
+                  className="absolute inset-0 -z-10 rounded-full bg-[var(--brand)] shadow-[0_2px_10px_rgba(50,16,24,0.2)]"
+                />
+              )}
+              <Icon size={16} strokeWidth={1.9} aria-hidden />
+              <span>{label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
   );
+
+  if (embedded) {
+    return (
+      <div className="min-w-0 max-w-full rounded-full border border-[var(--border)]/80 bg-[var(--surface-muted)]/75 p-1">
+        {navContent}
+      </div>
+    );
+  }
+
+  return <GlassSurface className="w-fit max-w-full p-1.5">{navContent}</GlassSurface>;
 }

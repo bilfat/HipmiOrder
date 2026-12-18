@@ -6,6 +6,7 @@ import { LogIn, LogOut, ScanSearch } from 'lucide-react';
 import { ROLE_LABELS, type AdminRole } from '@/lib/constants';
 import { GhostButton, PrimaryButton, SecondaryButton } from '@/components/ui/button';
 import { GlassSurface } from '@/components/ui/glass-surface';
+import { ModuleNavigation } from './module-navigation';
 
 export interface SessionUser {
   id: string;
@@ -16,6 +17,7 @@ export interface SessionUser {
 
 interface BrandHeaderProps {
   user: SessionUser | null;
+  activePath?: string;
   onOpenLookup?: () => void;
   onLogout?: () => void;
   loggingOut?: boolean;
@@ -23,17 +25,18 @@ interface BrandHeaderProps {
 
 export function BrandHeader({
   user,
+  activePath = '/',
   onOpenLookup,
   onLogout,
   loggingOut = false,
 }: BrandHeaderProps) {
   return (
-    <header className="w-full">
-      <GlassSurface className="px-3.5 py-2 sm:px-5 sm:py-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
+    <header className="sticky top-2.5 sm:top-3 z-30 w-full min-w-0">
+      <GlassSurface className="rounded-[24px] lg:rounded-full px-3.5 py-2.5 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5 lg:flex-nowrap lg:gap-4">
           <Link
             href="/"
-            className="flex min-w-0 items-center gap-2.5 rounded-full pr-2 py-0.5 cursor-pointer"
+            className="order-1 flex min-w-0 items-center gap-2.5 rounded-full pr-2 py-0.5 cursor-pointer"
           >
             <Image
               src="/brand/logo_arthakarsa.png"
@@ -53,7 +56,7 @@ export function BrandHeader({
             </div>
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="order-2 ml-auto flex shrink-0 items-center gap-2 lg:order-3 lg:ml-0">
             {onOpenLookup ? (
               <SecondaryButton
                 size="sm"
@@ -61,7 +64,7 @@ export function BrandHeader({
                 icon={<ScanSearch size={16} />}
                 className="rounded-full"
               >
-                <span className="hidden xs:inline sm:inline">Cek Pengajuan</span>
+                <span className="hidden sm:inline">Cek Pengajuan</span>
                 <span className="sm:hidden">Cek</span>
               </SecondaryButton>
             ) : (
@@ -70,13 +73,14 @@ export function BrandHeader({
                 className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 text-[13px] font-medium text-[var(--text)] hover:bg-[var(--brand-soft)] transition cursor-pointer"
               >
                 <ScanSearch size={16} aria-hidden />
-                <span>Cek Pengajuan</span>
+                <span className="hidden sm:inline">Cek Pengajuan</span>
+                <span className="sm:hidden">Cek</span>
               </Link>
             )}
 
             {user ? (
               <div className="flex items-center gap-2">
-                <span className="hidden md:inline-flex items-center rounded-full bg-[var(--brand-soft)] px-3 py-1.5 text-[12px] font-medium text-[var(--brand)]">
+                <span className="hidden xl:inline-flex items-center rounded-full bg-[var(--brand-soft)] px-3 py-1.5 text-[12px] font-medium text-[var(--brand)]">
                   {user.nama} ({ROLE_LABELS[user.role]})
                 </span>
                 <GhostButton
@@ -92,10 +96,15 @@ export function BrandHeader({
             ) : (
               <Link href="/login">
                 <PrimaryButton size="sm" icon={<LogIn size={16} />} className="rounded-full">
-                  Masuk Admin
+                  <span className="hidden sm:inline">Masuk Admin</span>
+                  <span className="sm:hidden">Masuk</span>
                 </PrimaryButton>
               </Link>
             )}
+          </div>
+
+          <div className="order-3 flex w-full min-w-0 justify-start lg:order-2 lg:w-auto lg:flex-1 lg:justify-center">
+            <ModuleNavigation activePath={activePath} role={user?.role ?? null} embedded />
           </div>
         </div>
       </GlassSurface>

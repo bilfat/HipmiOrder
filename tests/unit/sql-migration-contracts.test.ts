@@ -82,4 +82,14 @@ describe('supabase SQL migration contracts', () => {
     }
     expect(sql).toMatch(/on conflict/i);
   });
+
+  it('updates public broadcast RPC to hide past-day orders and sets page size to 50', () => {
+    const sql = fs.readFileSync(
+      path.join(ROOT, 'supabase/migrations/202612180005_bc_cutoff_and_page_size.sql'),
+      'utf8'
+    );
+    expect(sql).toMatch(/rpc_list_public_broadcast/i);
+    expect(sql).toMatch(/coalesce\(b\.tanggal_final,\s*b\.tanggal_request\)\s*>=\s*p_wib_today/i);
+    expect(sql).toMatch(/p_limit\s+integer\s+default\s+50/i);
+  });
 });

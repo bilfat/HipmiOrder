@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PAGE_SIZE } from '@/lib/constants';
 import { maskPersonName, generateOrderId } from '@/lib/formatters';
 import { parseSafeHttpsUrl } from '@/lib/url';
 import {
@@ -46,8 +47,9 @@ describe('core utilities', () => {
     expect(formatWibDateTime('2026-12-22', '12:00')).toContain('12.00 WIB');
   });
 
-  it('generates prefixed alphanumeric order IDs', () => {
+  it('generates prefixed alphanumeric order IDs and sets PAGE_SIZE to 50', () => {
     expect(generateOrderId('DSG')).toMatch(/^DSG-[A-Z0-9]{8}$/);
     expect(generateOrderId('BC')).toMatch(/^BC-[A-Z0-9]{8}$/);
+    expect(PAGE_SIZE).toBe(50);
   });
 });

@@ -1,5 +1,6 @@
 import { PAGE_SIZE } from '@/lib/constants';
 import { generateOrderId, maskPersonName } from '@/lib/formatters';
+import { getWibTodayString } from '@/lib/time';
 import { AppError } from '@/server/http/errors';
 import { getSupabaseAdmin } from '@/server/supabase/admin';
 import type { CreateBroadcastInput } from '@/server/validation/broadcast';
@@ -83,6 +84,8 @@ export async function listPublicBroadcast(params: {
   const offset = (page - 1) * PAGE_SIZE;
   const searchTerm = params.q ? sanitizeFilterTerm(params.q) : null;
   const statusFilter = params.status && params.status !== 'Semua' ? params.status : null;
+  const wibToday = getWibTodayString();
+  const activeDayFilter = `tanggal_final.gte.${wibToday},and(tanggal_final.is.null,tanggal_request.gte.${wibToday})`;
 
   const [listRes, totalRes, reviewRes, antreanRes, publishedRes] = await Promise.all([
     supabase.rpc('rpc_list_public_broadcast', {
@@ -90,16 +93,23 @@ export async function listPublicBroadcast(params: {
       p_status: statusFilter,
       p_limit: PAGE_SIZE,
       p_offset: offset,
+      p_wib_today: wibToday,
     }),
-    supabase.from('bc_orders').select('*', { count: 'exact', head: true }),
-    supabase.from('bc_orders').select('*', { count: 'exact', head: true }).eq('status', 'Review'),
+    supabase.from('bc_orders').select('*', { count: 'exact', head: true }).or(activeDayFilter),
     supabase
       .from('bc_orders')
       .select('*', { count: 'exact', head: true })
+      .or(activeDayFilter)
+      .eq('status', 'Review'),
+    supabase
+      .from('bc_orders')
+      .select('*', { count: 'exact', head: true })
+      .or(activeDayFilter)
       .in('status', ['ACC', 'Reschedule']),
     supabase
       .from('bc_orders')
       .select('*', { count: 'exact', head: true })
+      .or(activeDayFilter)
       .eq('status', 'Published'),
   ]);
 
