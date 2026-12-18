@@ -12,6 +12,7 @@ import {
   SearchX,
 } from 'lucide-react';
 import { DESIGN_STATUSES, PAGE_SIZE } from '@/lib/constants';
+import { useAutoRefresh } from '@/lib/use-auto-refresh';
 import type {
   PaginationMeta,
   PublicMekrafItem,
@@ -68,6 +69,15 @@ export function MekrafDashboardClient() {
     setFetching(true);
     setReloadTick((t) => t + 1);
   }, []);
+
+  const triggerSilentReload = useCallback(() => {
+    setReloadTick((t) => t + 1);
+  }, []);
+
+  useAutoRefresh(triggerSilentReload, {
+    intervalMs: 10_000,
+    paused: formOpen || Boolean(successId) || lookupOpen,
+  });
 
   useEffect(() => {
     let active = true;
@@ -173,9 +183,14 @@ export function MekrafDashboardClient() {
       <section className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--surface-raised)] shadow-[var(--shadow-card)]">
         <div className="space-y-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-[16px] sm:text-[17px] font-semibold text-[var(--text)]">
-              Daftar Pengajuan
-            </h2>
+            <div className="flex flex-wrap items-baseline gap-2.5">
+              <h2 className="text-[16px] sm:text-[17px] font-semibold text-[var(--text)]">
+                Daftar Pengajuan
+              </h2>
+              <span className="text-[12px] text-[var(--muted)]">
+                Sinkron otomatis tiap 10 detik
+              </span>
+            </div>
             <PrimaryButton
               onClick={() => setFormOpen(true)}
               icon={<Plus size={16} />}

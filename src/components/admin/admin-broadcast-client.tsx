@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { BC_CATEGORIES, PAGE_SIZE } from '@/lib/constants';
 import { formatWibDateTime } from '@/lib/time';
+import { useAutoRefresh } from '@/lib/use-auto-refresh';
 import type { PaginationMeta, PublicBroadcastStats } from '@/types/api';
 import { ScheduleDisplay } from '@/components/orders/schedule-display';
 import { OverdueBadge, StatusBadge, UrgentBadge } from '@/components/ui/badge';
@@ -65,6 +66,15 @@ export function AdminBroadcastClient() {
     setReloadTick((t) => t + 1);
   }, []);
 
+  const triggerSilentReload = useCallback(() => {
+    setReloadTick((t) => t + 1);
+  }, []);
+
+  useAutoRefresh(triggerSilentReload, {
+    intervalMs: 10_000,
+    paused: Boolean(selectedOrder),
+  });
+
   useEffect(() => {
     let active = true;
     const params = new URLSearchParams();
@@ -112,9 +122,14 @@ export function AdminBroadcastClient() {
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      <h1 className="font-editorial text-[24px] sm:text-[28px] font-semibold leading-tight text-[var(--text)]">
-        Admin Broadcast
-      </h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h1 className="font-editorial text-[24px] sm:text-[28px] font-semibold leading-tight text-[var(--text)]">
+          Admin Broadcast
+        </h1>
+        <span className="text-[12px] text-[var(--muted)]">
+          Sinkron otomatis tiap 10 detik
+        </span>
+      </div>
 
       {initialLoading || !stats ? (
         <StatCardsSkeleton />
