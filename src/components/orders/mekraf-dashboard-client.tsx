@@ -30,7 +30,6 @@ import { StatCard } from '@/components/ui/stat-card';
 import { SuccessDialog } from '@/components/ui/success-dialog';
 import { DesignTable } from './design-table';
 import { MekrafStatusTabs, type MekrafTabValue } from './mekraf-status-tabs';
-import { OrderLookupModal } from './order-lookup';
 
 export function MekrafDashboardClient() {
   const [meta, setMeta] = useState<PublicMeta | null>(null);
@@ -55,7 +54,6 @@ export function MekrafDashboardClient() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [successId, setSuccessId] = useState<string | null>(null);
-  const [lookupOpen, setLookupOpen] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -76,7 +74,7 @@ export function MekrafDashboardClient() {
 
   useAutoRefresh(triggerSilentReload, {
     intervalMs: 10_000,
-    paused: formOpen || Boolean(successId) || lookupOpen,
+    paused: formOpen || Boolean(successId),
   });
 
   useEffect(() => {
@@ -265,7 +263,7 @@ export function MekrafDashboardClient() {
           />
         ) : (
           <div className={fetching ? 'opacity-60 transition-opacity' : undefined}>
-            <DesignTable items={items} onCheckResult={() => setLookupOpen(true)} />
+            <DesignTable items={items} />
             <Pagination
               page={pagination.page}
               totalPages={pagination.totalPages}
@@ -288,13 +286,7 @@ export function MekrafDashboardClient() {
         open={Boolean(successId)}
         onClose={() => setSuccessId(null)}
         orderId={successId ?? ''}
-        helperText="Pengajuan desain masuk status Pending. Gunakan menu Cek Pengajuan dan masukkan NIM kamu untuk memantau progres serta membuka link hasil desain setelah selesai."
-      />
-
-      <OrderLookupModal
-        open={lookupOpen}
-        onClose={() => setLookupOpen(false)}
-        defaultTab="mekraf"
+        helperText="Pengajuan desain masuk status Pending. Progres dan link hasil desain setelah selesai akan langsung tampil pada tabel publik."
       />
     </div>
   );

@@ -31,7 +31,6 @@ import { StatCard } from '@/components/ui/stat-card';
 import { StatusTabStrip } from '@/components/ui/status-tab-strip';
 import { SuccessDialog } from '@/components/ui/success-dialog';
 import { BroadcastTable } from './broadcast-table';
-import { OrderLookupModal } from './order-lookup';
 import { TodayBroadcastQueue } from './today-broadcast-queue';
 
 export function BroadcastDashboardClient() {
@@ -61,7 +60,6 @@ export function BroadcastDashboardClient() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [successId, setSuccessId] = useState<string | null>(null);
-  const [lookupOpen, setLookupOpen] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -82,7 +80,7 @@ export function BroadcastDashboardClient() {
 
   useAutoRefresh(triggerSilentReload, {
     intervalMs: 10_000,
-    paused: formOpen || Boolean(successId) || lookupOpen,
+    paused: formOpen || Boolean(successId),
   });
 
   useEffect(() => {
@@ -294,7 +292,7 @@ export function BroadcastDashboardClient() {
           />
         ) : (
           <div className={fetching ? 'opacity-60 transition-opacity' : undefined}>
-            <BroadcastTable items={items} onCheckDetail={() => setLookupOpen(true)} />
+            <BroadcastTable items={items} />
             <Pagination
               page={pagination.page}
               totalPages={pagination.totalPages}
@@ -317,13 +315,7 @@ export function BroadcastDashboardClient() {
         open={Boolean(successId)}
         onClose={() => setSuccessId(null)}
         orderId={successId ?? ''}
-        helperText="Pengajuan broadcast berstatus Menunggu Review. Setelah di-ACC atau disesuaikan jadwalnya oleh admin, kamu boleh mengirim ke grup WA sesuai jadwal final. Cek status lewat menu Cek Pengajuan dengan NIM."
-      />
-
-      <OrderLookupModal
-        open={lookupOpen}
-        onClose={() => setLookupOpen(false)}
-        defaultTab="broadcast"
+        helperText="Pengajuan broadcast berstatus Menunggu Review. Setelah di-ACC atau disesuaikan jadwalnya oleh admin, kamu boleh mengirim ke grup WA sesuai jadwal final. Detail lengkap dapat langsung dilihat di tabel."
       />
     </div>
   );

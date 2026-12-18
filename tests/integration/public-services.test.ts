@@ -77,6 +77,7 @@ describe('public services & routes', () => {
     const result = await listPublicMekraf({ page: 1 });
     expect(result.items).toHaveLength(1);
     expect(result.items[0].nama).toBe('Dewi A.');
+    expect(result.items[0].hasil_design_url).toBeNull();
     expect(result.items[0]).not.toHaveProperty('nim');
     expect(result.items[0]).not.toHaveProperty('deskripsi');
     expect(result.items[0]).not.toHaveProperty('referensi_url');
@@ -326,7 +327,7 @@ describe('public services & routes', () => {
       })
     );
     expect(listRes.items[0].namaPengirim).toBe('Dian P.');
-    expect(listRes.items[0]).not.toHaveProperty('pesan_ke_pengaju');
+    expect(listRes.items[0]).toHaveProperty('pesan_ke_pengaju', null);
     expect(listRes.items[0]).not.toHaveProperty('isi_bc');
   });
 });

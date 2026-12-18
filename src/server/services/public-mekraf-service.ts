@@ -11,6 +11,7 @@ export interface PublicMekrafItem {
   kompartemen: string;
   deadline: string;
   status: string;
+  hasil_design_url: string | null;
   created_at: string;
 }
 
@@ -40,9 +41,12 @@ export async function listPublicMekraf(params: {
 
   let listQuery = supabase
     .from('design_orders')
-    .select('id_design, nama, nama_event, kompartemen, deadline, status, created_at', {
-      count: 'exact',
-    })
+    .select(
+      'id_design, nama, nama_event, kompartemen, deadline, status, hasil_design_url, created_at',
+      {
+        count: 'exact',
+      }
+    )
     .order('created_at', { ascending: false });
 
   if (statusFilter) {
@@ -104,6 +108,7 @@ export async function listPublicMekraf(params: {
     kompartemen: row.kompartemen,
     deadline: row.deadline,
     status: row.status,
+    hasil_design_url: row.status === 'Selesai' ? row.hasil_design_url ?? null : null,
     created_at: row.created_at,
   }));
 

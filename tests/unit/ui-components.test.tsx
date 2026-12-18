@@ -5,6 +5,8 @@ import { Modal } from '@/components/ui/modal';
 import { BrandHeader } from '@/components/layout/brand-header';
 import { ModuleNavigation } from '@/components/layout/module-navigation';
 import { ResponsiveTable } from '@/components/ui/responsive-table';
+import { BroadcastTable } from '@/components/orders/broadcast-table';
+import { DesignTable } from '@/components/orders/design-table';
 import { LinkResult } from '@/components/orders/link-result';
 import { MekrafStatusTabs } from '@/components/orders/mekraf-status-tabs';
 import { ScheduleDisplay } from '@/components/orders/schedule-display';
@@ -205,5 +207,65 @@ describe('shared UI components', () => {
     expect(
       screen.getByText(/Belum ada antrean broadcast berstatus ACC untuk dikirim hari ini/i)
     ).toBeInTheDocument();
+  });
+
+  it('DesignTable renders direct Buka Hasil link for Selesai orders without NIM lookup', () => {
+    render(
+      <DesignTable
+        items={[
+          {
+            id_design: 'DSG-10',
+            nama: 'Rina A.',
+            nama_event: 'Seminar AI',
+            kompartemen: 'Medkraf',
+            deadline: '2026-12-25',
+            status: 'Selesai',
+            hasil_design_url: 'https://canva.com/design/public-ok',
+            created_at: '2026-12-18T05:00:00Z',
+          },
+          {
+            id_design: 'DSG-11',
+            nama: 'Budi S.',
+            nama_event: 'Workshop',
+            kompartemen: 'PSDM',
+            deadline: '2026-12-26',
+            status: 'Pending',
+            hasil_design_url: null,
+            created_at: '2026-12-18T06:00:00Z',
+          },
+        ]}
+      />
+    );
+
+    const openLink = screen.getByRole('link', { name: /Buka Hasil/i });
+    expect(openLink).toHaveAttribute('href', 'https://canva.com/design/public-ok');
+    expect(screen.getByText(/Belum tersedia/i)).toBeInTheDocument();
+  });
+
+  it('BroadcastTable opens public detail modal directly without NIM validation', async () => {
+    render(
+      <BroadcastTable
+        items={[
+          {
+            id_bc: 'BC-55',
+            namaPengirim: 'Tari P.',
+            nama_event: 'Oprec HIPMI',
+            jenis_bc: 'Oprec',
+            tanggal_request: '2026-12-21',
+            jam_request: '09:00',
+            urgent: false,
+            status: 'Reschedule',
+            tanggal_final: '2026-12-21',
+            jam_final: '12:00',
+            pesan_ke_pengaju: 'Dialihkan ke 12.00 WIB karena slot pagi penuh.',
+            created_at: '2026-12-18T05:00:00Z',
+          },
+        ]}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Lihat Detail/i }));
+    expect(await screen.findByRole('dialog', { name: /Detail Broadcast BC-55/i })).toBeInTheDocument();
+    expect(screen.getByText(/Dialihkan ke 12\.00 WIB karena slot pagi penuh\./i)).toBeInTheDocument();
   });
 });

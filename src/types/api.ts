@@ -17,6 +17,7 @@ export interface PublicMekrafItem {
   kompartemen: string;
   deadline: string;
   status: string;
+  hasil_design_url: string | null;
   created_at: string;
 }
 
@@ -38,6 +39,7 @@ export interface PublicBroadcastItem {
   status: string;
   tanggal_final: string | null;
   jam_final: string | null;
+  pesan_ke_pengaju: string | null;
   created_at: string;
 }
 

@@ -16,6 +16,7 @@ export interface BroadcastSortableRow {
   status: string;
   tanggal_final: string | null;
   jam_final: string | null;
+  pesan_ke_pengaju?: string | null;
   created_at: string;
 }
 
@@ -30,6 +31,7 @@ export interface PublicBroadcastItem {
   status: string;
   tanggal_final: string | null;
   jam_final: string | null;
+  pesan_ke_pengaju: string | null;
   created_at: string;
 }
 
@@ -170,6 +172,7 @@ export async function listPublicBroadcast(params: {
     status: row.status,
     tanggal_final: row.tanggal_final,
     jam_final: row.jam_final,
+    pesan_ke_pengaju: row.pesan_ke_pengaju ?? null,
     created_at: row.created_at,
   }));
 
