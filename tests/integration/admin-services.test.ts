@@ -264,6 +264,7 @@ describe('admin and super admin APIs', () => {
     mockAuthAdminGenerateLink.mockResolvedValueOnce({
       data: {
         properties: {
+          hashed_token: 'SECRET_TOKEN',
           action_link: 'https://mlyboyadmpugzrsazafs.supabase.co/auth/v1/verify?token=SECRET_TOKEN',
         },
       },

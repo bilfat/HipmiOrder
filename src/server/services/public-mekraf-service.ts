@@ -61,28 +61,38 @@ export async function listPublicMekraf(params: {
     listQuery = listQuery.or(filters.join(','));
   }
 
-  const [{ data: rows, count, error: listErr }, { data: allStatuses, error: statErr }] =
-    await Promise.all([
-      listQuery.range(offset, offset + PAGE_SIZE - 1),
-      supabase.from('design_orders').select('status'),
-    ]);
+  const [listRes, totalRes, pendingRes, progressRes, selesaiRes] = await Promise.all([
+    listQuery.range(offset, offset + PAGE_SIZE - 1),
+    supabase.from('design_orders').select('*', { count: 'exact', head: true }),
+    supabase
+      .from('design_orders')
+      .select('*', { count: 'exact', head: true })
+      .eq('status', 'Pending'),
+    supabase
+      .from('design_orders')
+      .select('*', { count: 'exact', head: true })
+      .eq('status', 'On Progress'),
+    supabase
+      .from('design_orders')
+      .select('*', { count: 'exact', head: true })
+      .eq('status', 'Selesai'),
+  ]);
 
-  if (listErr) throw listErr;
-  if (statErr) throw statErr;
+  if (listRes.error) throw listRes.error;
+  if (totalRes.error) throw totalRes.error;
+  if (pendingRes.error) throw pendingRes.error;
+  if (progressRes.error) throw progressRes.error;
+  if (selesaiRes.error) throw selesaiRes.error;
+
+  const rows = listRes.data;
+  const count = listRes.count;
 
   const stats = {
-    total: 0,
-    pending: 0,
-    onProgress: 0,
-    selesai: 0,
+    total: totalRes.count ?? 0,
+    pending: pendingRes.count ?? 0,
+    onProgress: progressRes.count ?? 0,
+    selesai: selesaiRes.count ?? 0,
   };
-
-  for (const row of allStatuses ?? []) {
-    stats.total += 1;
-    if (row.status === 'Pending') stats.pending += 1;
-    else if (row.status === 'On Progress') stats.onProgress += 1;
-    else if (row.status === 'Selesai') stats.selesai += 1;
-  }
 
   const totalItems = count ?? (rows?.length ?? 0);
   const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));

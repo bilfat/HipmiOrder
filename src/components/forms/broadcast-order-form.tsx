@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link2 } from 'lucide-react';
-import { BC_CATEGORIES, type BcCategory, type BcTimeSlot } from '@/lib/constants';
+import { BC_CATEGORIES, BC_SLOT_LABELS, BC_TIME_SLOTS, type BcCategory, type BcTimeSlot } from '@/lib/constants';
 import type { PublicMeta } from '@/types/api';
 import { PrimaryButton, SecondaryButton } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
@@ -13,6 +13,17 @@ interface BroadcastOrderFormModalProps {
   meta: PublicMeta | null;
   onSuccess: (orderId: string) => void;
 }
+
+function addOneDayYmd(dateStr: string): string {
+  const d = new Date(`${dateStr}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+const FALLBACK_SLOTS = BC_TIME_SLOTS.map((value) => ({
+  value,
+  label: BC_SLOT_LABELS[value],
+}));
 
 function makeIdempotencyKey() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -45,10 +56,25 @@ export function BroadcastOrderFormModal({
   const [serverError, setServerError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  const effectiveTanggal = tanggalRequest || meta?.wibToday || '';
+  const todayHasFutureSlot = useMemo(() => {
+    if (!meta) return true;
+    return BC_TIME_SLOTS.some((slot) => slot > meta.wibNowTime);
+  }, [meta]);
+
+  const defaultTanggal = useMemo(() => {
+    if (!meta?.wibToday) return '';
+    return todayHasFutureSlot ? meta.wibToday : addOneDayYmd(meta.wibToday);
+  }, [meta, todayHasFutureSlot]);
+
+  const effectiveTanggal = tanggalRequest || defaultTanggal;
+  const minTanggal = meta?.wibToday
+    ? todayHasFutureSlot
+      ? meta.wibToday
+      : addOneDayYmd(meta.wibToday)
+    : undefined;
 
   const slotStates = useMemo(() => {
-    const slots = meta?.bcTimeSlots ?? [];
+    const slots = meta?.bcTimeSlots?.length ? meta.bcTimeSlots : FALLBACK_SLOTS;
     const isToday = Boolean(meta && effectiveTanggal === meta.wibToday);
     const occupiedSet = new Set(
       (meta?.occupiedSlots ?? [])
@@ -283,11 +309,16 @@ export function BroadcastOrderFormModal({
               id="bc-tanggal"
               type="date"
               required
-              min={meta?.wibToday}
+              min={minTanggal}
               value={effectiveTanggal}
               onChange={(e) => setTanggalRequest(e.target.value)}
               className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface-raised)] px-3.5 text-[16px] sm:text-[14px] text-[var(--text)] focus:border-[var(--brand)] focus:outline-none"
             />
+            {!todayHasFutureSlot && (
+              <p className="mt-1 text-[11.5px] text-[var(--muted)]">
+                Seluruh slot hari ini sudah terlewat (WIB); tanggal default diarahkan ke besok.
+              </p>
+            )}
             {fieldErrors.tanggalRequest && (
               <p className="mt-1 text-[12px] text-[#9B292B]">{fieldErrors.tanggalRequest}</p>
             )}

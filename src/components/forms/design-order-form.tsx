@@ -109,6 +109,7 @@ export function DesignOrderFormModal({
     }
   };
 
+  const loadingMeta = meta === null;
   const noActiveCompartments = meta !== null && meta.kompartemen.length === 0;
 
   return (
@@ -127,7 +128,7 @@ export function DesignOrderFormModal({
             type="submit"
             form={formId}
             loading={submitting}
-            disabled={noActiveCompartments}
+            disabled={loadingMeta || noActiveCompartments}
           >
             Kirim Pengajuan
           </PrimaryButton>
@@ -135,6 +136,11 @@ export function DesignOrderFormModal({
       }
     >
       <form id={formId} onSubmit={handleSubmit} className="space-y-4">
+        {loadingMeta && (
+          <div className="rounded-[13px] border border-[var(--border)] bg-[var(--surface-muted)] px-4 py-3 text-[13px] text-[var(--muted)]">
+            Memuat daftar kompartemen aktif...
+          </div>
+        )}
         {noActiveCompartments && (
           <div className="rounded-[13px] border border-[#9B292B]/25 bg-[#FCE7E7] px-4 py-3 text-[13px] text-[#9B292B]">
             Form pengajuan sedang tidak tersedia karena master kompartemen aktif kosong. Hubungi

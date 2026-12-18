@@ -5,31 +5,44 @@ import { getSupabaseAdmin } from '@/server/supabase/admin';
 import type { ActivityLogRow, KompartemenRow, UserRow } from '@/types/database';
 
 function getAppBaseUrl(): string {
-  return (process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
+  return (process.env.NEXT_PUBLIC_APP_URL?.trim() || 'http://localhost:3000').replace(/\/+$/, '');
+}
+
+function buildRecoveryCallbackUrl(hashedToken: string | undefined): string | null {
+  if (!hashedToken) return null;
+  const url = new URL('/auth/callback', getAppBaseUrl());
+  url.searchParams.set('token_hash', hashedToken);
+  url.searchParams.set('type', 'recovery');
+  url.searchParams.set('next', '/reset-password');
+  return url.toString();
 }
 
 export async function getSuperAdminOverview() {
   const supabase = getSupabaseAdmin();
 
-  const [{ data: designRows, error: dErr }, { data: bcRows, error: bErr }] = await Promise.all([
-    supabase.from('design_orders').select('status'),
-    supabase.from('bc_orders').select('status'),
+  const [totalMekrafRes, pendingDesignRes, totalBcRes, reviewBcRes] = await Promise.all([
+    supabase.from('design_orders').select('*', { count: 'exact', head: true }),
+    supabase
+      .from('design_orders')
+      .select('*', { count: 'exact', head: true })
+      .in('status', ['Pending', 'On Progress']),
+    supabase.from('bc_orders').select('*', { count: 'exact', head: true }),
+    supabase
+      .from('bc_orders')
+      .select('*', { count: 'exact', head: true })
+      .eq('status', 'Review'),
   ]);
 
-  if (dErr) throw dErr;
-  if (bErr) throw bErr;
-
-  const totalMekraf = designRows?.length ?? 0;
-  const pendingDesign =
-    designRows?.filter((r) => r.status === 'Pending' || r.status === 'On Progress').length ?? 0;
-  const totalBc = bcRows?.length ?? 0;
-  const reviewBc = bcRows?.filter((r) => r.status === 'Review').length ?? 0;
+  if (totalMekrafRes.error) throw totalMekrafRes.error;
+  if (pendingDesignRes.error) throw pendingDesignRes.error;
+  if (totalBcRes.error) throw totalBcRes.error;
+  if (reviewBcRes.error) throw reviewBcRes.error;
 
   return {
-    totalMekraf,
-    totalBc,
-    pendingDesign,
-    reviewBc,
+    totalMekraf: totalMekrafRes.count ?? 0,
+    totalBc: totalBcRes.count ?? 0,
+    pendingDesign: pendingDesignRes.count ?? 0,
+    reviewBc: reviewBcRes.count ?? 0,
   };
 }
 
@@ -114,12 +127,10 @@ export async function createAdminUser(
   const { data: linkData, error: linkErr } = await supabase.auth.admin.generateLink({
     type: 'recovery',
     email: normalizedEmail,
-    options: {
-      redirectTo: `${getAppBaseUrl()}/auth/callback?next=/reset-password`,
-    },
   });
 
-  if (linkErr || !linkData.properties?.action_link) {
+  const resetLink = buildRecoveryCallbackUrl(linkData?.properties?.hashed_token);
+  if (linkErr || !resetLink) {
     throw new AppError(
       'LINK_GENERATION_FAILED',
       500,
@@ -143,7 +154,7 @@ export async function createAdminUser(
 
   return {
     user: profile,
-    resetLink: linkData.properties.action_link,
+    resetLink,
   };
 }
 
@@ -195,12 +206,10 @@ export async function generateAdminPasswordResetLink(
   const { data: linkData, error: linkErr } = await supabase.auth.admin.generateLink({
     type: 'recovery',
     email: target.email,
-    options: {
-      redirectTo: `${getAppBaseUrl()}/auth/callback?next=/reset-password`,
-    },
   });
 
-  if (linkErr || !linkData.properties?.action_link) {
+  const resetLink = buildRecoveryCallbackUrl(linkData?.properties?.hashed_token);
+  if (linkErr || !resetLink) {
     throw new AppError('LINK_GENERATION_FAILED', 500, 'Gagal membuat tautan reset password.');
   }
 
@@ -214,7 +223,7 @@ export async function generateAdminPasswordResetLink(
   });
 
   return {
-    resetLink: linkData.properties.action_link,
+    resetLink,
   };
 }
 

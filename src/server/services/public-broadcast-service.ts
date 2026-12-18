@@ -80,73 +80,59 @@ export async function listPublicBroadcast(params: {
 }) {
   const supabase = getSupabaseAdmin();
   const page = Math.max(1, Number(params.page) || 1);
-  const searchTerm = params.q ? sanitizeFilterTerm(params.q) : '';
-  const statusFilter = params.status && params.status !== 'Semua' ? params.status : undefined;
+  const offset = (page - 1) * PAGE_SIZE;
+  const searchTerm = params.q ? sanitizeFilterTerm(params.q) : null;
+  const statusFilter = params.status && params.status !== 'Semua' ? params.status : null;
 
-  let listQuery = supabase
-    .from('bc_orders')
-    .select(
-      'id_bc, nama_pengirim, nama_event, jenis_bc, tanggal_request, jam_request, urgent, status, tanggal_final, jam_final, created_at'
-    );
+  const [listRes, totalRes, reviewRes, antreanRes, publishedRes] = await Promise.all([
+    supabase.rpc('rpc_list_public_broadcast', {
+      p_q: searchTerm || null,
+      p_status: statusFilter,
+      p_limit: PAGE_SIZE,
+      p_offset: offset,
+    }),
+    supabase.from('bc_orders').select('*', { count: 'exact', head: true }),
+    supabase.from('bc_orders').select('*', { count: 'exact', head: true }).eq('status', 'Review'),
+    supabase
+      .from('bc_orders')
+      .select('*', { count: 'exact', head: true })
+      .in('status', ['ACC', 'Reschedule']),
+    supabase
+      .from('bc_orders')
+      .select('*', { count: 'exact', head: true })
+      .eq('status', 'Published'),
+  ]);
 
-  if (statusFilter === 'Antrean') {
-    listQuery = listQuery.in('status', ['ACC', 'Reschedule']);
-  } else if (statusFilter) {
-    listQuery = listQuery.eq('status', statusFilter);
-  }
-
-  if (searchTerm) {
-    const filters = [
-      `id_bc.ilike.%${searchTerm}%`,
-      `nama_pengirim.ilike.%${searchTerm}%`,
-      `nama_event.ilike.%${searchTerm}%`,
-    ];
-    if (/^\d{5,25}$/.test(searchTerm)) {
-      filters.push(`nim.eq.${searchTerm}`);
-    }
-    listQuery = listQuery.or(filters.join(','));
-  }
-
-  const [{ data: filteredRows, error: listErr }, { data: allStatuses, error: statErr }] =
-    await Promise.all([listQuery, supabase.from('bc_orders').select('status')]);
-
-  if (listErr) throw listErr;
-  if (statErr) throw statErr;
+  if (listRes.error) throw listRes.error;
+  if (totalRes.error) throw totalRes.error;
+  if (reviewRes.error) throw reviewRes.error;
+  if (antreanRes.error) throw antreanRes.error;
+  if (publishedRes.error) throw publishedRes.error;
 
   const stats = {
-    total: 0,
-    review: 0,
-    antrean: 0,
-    published: 0,
+    total: totalRes.count ?? 0,
+    review: reviewRes.count ?? 0,
+    antrean: antreanRes.count ?? 0,
+    published: publishedRes.count ?? 0,
   };
 
-  for (const row of allStatuses ?? []) {
-    stats.total += 1;
-    if (row.status === 'Review') stats.review += 1;
-    else if (row.status === 'ACC' || row.status === 'Reschedule') stats.antrean += 1;
-    else if (row.status === 'Published') stats.published += 1;
-  }
-
-  const sorted = sortBroadcastPublicRows((filteredRows ?? []) as BroadcastSortableRow[]);
-  const totalItems = sorted.length;
+  const rows = (listRes.data ?? []) as Array<BroadcastSortableRow & { total_count?: number }>;
+  const totalItems = rows.length > 0 ? Number(rows[0].total_count ?? rows.length) : 0;
   const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
-  const offset = (page - 1) * PAGE_SIZE;
 
-  const items: PublicBroadcastItem[] = sorted
-    .slice(offset, offset + PAGE_SIZE)
-    .map((row) => ({
-      id_bc: row.id_bc,
-      namaPengirim: maskPersonName(row.nama_pengirim),
-      nama_event: row.nama_event,
-      jenis_bc: row.jenis_bc,
-      tanggal_request: row.tanggal_request,
-      jam_request: row.jam_request,
-      urgent: Boolean(row.urgent),
-      status: row.status,
-      tanggal_final: row.tanggal_final,
-      jam_final: row.jam_final,
-      created_at: row.created_at,
-    }));
+  const items: PublicBroadcastItem[] = rows.map((row) => ({
+    id_bc: row.id_bc,
+    namaPengirim: maskPersonName(row.nama_pengirim),
+    nama_event: row.nama_event,
+    jenis_bc: row.jenis_bc,
+    tanggal_request: row.tanggal_request,
+    jam_request: row.jam_request,
+    urgent: Boolean(row.urgent),
+    status: row.status,
+    tanggal_final: row.tanggal_final,
+    jam_final: row.jam_final,
+    created_at: row.created_at,
+  }));
 
   return {
     stats,

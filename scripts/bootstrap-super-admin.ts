@@ -23,8 +23,9 @@ function loadEnvLocalIfPresent() {
 async function main() {
   loadEnvLocalIfPresent();
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL;
-  const secretKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || process.env.SUPABASE_URL?.trim();
+  const secretKey =
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || process.env.SUPABASE_SECRET_KEY?.trim();
   const email = process.env.BOOTSTRAP_SUPER_ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.BOOTSTRAP_SUPER_ADMIN_PASSWORD;
   const nama = process.env.BOOTSTRAP_SUPER_ADMIN_NAME?.trim() || 'Super Admin ARTHAKARSA';

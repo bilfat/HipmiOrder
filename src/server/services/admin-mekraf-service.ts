@@ -17,78 +17,82 @@ export async function listAdminMekraf(params: {
 }) {
   const supabase = getSupabaseAdmin();
   const page = Math.max(1, Number(params.page) || 1);
-  const searchTerm = params.q ? sanitizeFilterTerm(params.q) : '';
+  const offset = (page - 1) * PAGE_SIZE;
+  const searchTerm = params.q ? sanitizeFilterTerm(params.q) : null;
   const wibToday = getWibTodayString();
 
-  let query = supabase
-    .from('design_orders')
-    .select(
-      'id_design, created_at, nama, nim, kompartemen_id, kompartemen, nama_event, referensi_url, deskripsi, deadline, status, hasil_design_url, catatan_admin, updated_by, updated_at, version'
-    );
+  const [listRes, totalRes, pendingRes, progressRes, selesaiRes, overdueRes] =
+    await Promise.all([
+      supabase.rpc('rpc_list_admin_mekraf', {
+        p_q: searchTerm || null,
+        p_status: params.status && params.status !== 'Semua' ? params.status : null,
+        p_kompartemen_id:
+          params.kompartemenId && params.kompartemenId !== 'Semua'
+            ? params.kompartemenId
+            : null,
+        p_wib_today: wibToday,
+        p_limit: PAGE_SIZE,
+        p_offset: offset,
+      }),
+      supabase.from('design_orders').select('*', { count: 'exact', head: true }),
+      supabase
+        .from('design_orders')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'Pending'),
+      supabase
+        .from('design_orders')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'On Progress'),
+      supabase
+        .from('design_orders')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'Selesai'),
+      supabase
+        .from('design_orders')
+        .select('*', { count: 'exact', head: true })
+        .neq('status', 'Selesai')
+        .lt('deadline', wibToday),
+    ]);
 
-  if (params.status && params.status !== 'Semua') {
-    query = query.eq('status', params.status);
-  }
-  if (params.kompartemenId && params.kompartemenId !== 'Semua') {
-    query = query.eq('kompartemen_id', params.kompartemenId);
-  }
-  if (searchTerm) {
-    query = query.or(
-      [
-        `id_design.ilike.%${searchTerm}%`,
-        `nama.ilike.%${searchTerm}%`,
-        `nim.ilike.%${searchTerm}%`,
-        `nama_event.ilike.%${searchTerm}%`,
-        `kompartemen.ilike.%${searchTerm}%`,
-      ].join(',')
-    );
-  }
-
-  const [{ data: rows, error: listErr }, { data: allRows, error: statErr }] = await Promise.all([
-    query,
-    supabase.from('design_orders').select('status, deadline'),
-  ]);
-
-  if (listErr) throw listErr;
-  if (statErr) throw statErr;
+  if (listRes.error) throw listRes.error;
+  if (totalRes.error) throw totalRes.error;
+  if (pendingRes.error) throw pendingRes.error;
+  if (progressRes.error) throw progressRes.error;
+  if (selesaiRes.error) throw selesaiRes.error;
+  if (overdueRes.error) throw overdueRes.error;
 
   const stats = {
-    total: 0,
-    pending: 0,
-    onProgress: 0,
-    selesai: 0,
-    overdue: 0,
+    total: totalRes.count ?? 0,
+    pending: pendingRes.count ?? 0,
+    onProgress: progressRes.count ?? 0,
+    selesai: selesaiRes.count ?? 0,
+    overdue: overdueRes.count ?? 0,
   };
 
-  for (const row of allRows ?? []) {
-    stats.total += 1;
-    if (row.status === 'Pending') stats.pending += 1;
-    else if (row.status === 'On Progress') stats.onProgress += 1;
-    else if (row.status === 'Selesai') stats.selesai += 1;
-
-    if (row.status !== 'Selesai' && row.deadline < wibToday) {
-      stats.overdue += 1;
-    }
-  }
-
-  const sorted = [...((rows ?? []) as DesignOrderRow[])].sort((a, b) => {
-    const aDone = a.status === 'Selesai' ? 1 : 0;
-    const bDone = b.status === 'Selesai' ? 1 : 0;
-    if (aDone !== bDone) return aDone - bDone;
-    if (aDone === 0) {
-      const deadlineDiff = a.deadline.localeCompare(b.deadline);
-      if (deadlineDiff !== 0) return deadlineDiff;
-    }
-    return b.updated_at.localeCompare(a.updated_at);
-  });
-
-  const totalItems = sorted.length;
+  const rows = (listRes.data ?? []) as Array<
+    DesignOrderRow & { is_overdue?: boolean; total_count?: number }
+  >;
+  const totalItems = rows.length > 0 ? Number(rows[0].total_count ?? rows.length) : 0;
   const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
-  const offset = (page - 1) * PAGE_SIZE;
 
-  const items = sorted.slice(offset, offset + PAGE_SIZE).map((row) => ({
-    ...row,
-    isOverdue: row.status !== 'Selesai' && row.deadline < wibToday,
+  const items = rows.map((row) => ({
+    id_design: row.id_design,
+    created_at: row.created_at,
+    nama: row.nama,
+    nim: row.nim,
+    kompartemen_id: row.kompartemen_id,
+    kompartemen: row.kompartemen,
+    nama_event: row.nama_event,
+    referensi_url: row.referensi_url,
+    deskripsi: row.deskripsi,
+    deadline: row.deadline,
+    status: row.status,
+    hasil_design_url: row.hasil_design_url,
+    catatan_admin: row.catatan_admin,
+    updated_by: row.updated_by,
+    updated_at: row.updated_at,
+    version: row.version,
+    isOverdue: Boolean(row.is_overdue),
   }));
 
   return {

@@ -27,87 +27,76 @@ export async function listAdminBroadcast(params: {
 }) {
   const supabase = getSupabaseAdmin();
   const page = Math.max(1, Number(params.page) || 1);
-  const searchTerm = params.q ? sanitizeFilterTerm(params.q) : '';
+  const offset = (page - 1) * PAGE_SIZE;
+  const searchTerm = params.q ? sanitizeFilterTerm(params.q) : null;
   const today = getWibTodayString();
   const nowTime = getWibTimeString();
 
-  let query = supabase.from('bc_orders').select('*');
+  const [listRes, totalRes, reviewRes, antreanRes, publishedRes] = await Promise.all([
+    supabase.rpc('rpc_list_admin_broadcast', {
+      p_tab: params.tab ?? 'all',
+      p_q: searchTerm || null,
+      p_status: params.status && params.status !== 'Semua' ? params.status : null,
+      p_urgent: params.urgent && params.urgent !== 'Semua' ? params.urgent : null,
+      p_jenis_bc: params.jenisBc && params.jenisBc !== 'Semua' ? params.jenisBc : null,
+      p_wib_today: today,
+      p_wib_now: nowTime,
+      p_limit: PAGE_SIZE,
+      p_offset: offset,
+    }),
+    supabase.from('bc_orders').select('*', { count: 'exact', head: true }),
+    supabase.from('bc_orders').select('*', { count: 'exact', head: true }).eq('status', 'Review'),
+    supabase
+      .from('bc_orders')
+      .select('*', { count: 'exact', head: true })
+      .in('status', ['ACC', 'Reschedule']),
+    supabase
+      .from('bc_orders')
+      .select('*', { count: 'exact', head: true })
+      .eq('status', 'Published'),
+  ]);
 
-  if (params.tab === 'review') {
-    query = query.eq('status', 'Review');
-  } else if (params.tab === 'antrean') {
-    query = query.in('status', ['ACC', 'Reschedule']);
-  } else if (params.tab === 'riwayat') {
-    query = query.in('status', ['Published', 'Rejected']);
-  }
-
-  if (params.status && params.status !== 'Semua') {
-    query = query.eq('status', params.status);
-  }
-  if (params.urgent === 'true') {
-    query = query.eq('urgent', true);
-  } else if (params.urgent === 'false') {
-    query = query.eq('urgent', false);
-  }
-  if (params.jenisBc && params.jenisBc !== 'Semua') {
-    query = query.eq('jenis_bc', params.jenisBc);
-  }
-  if (searchTerm) {
-    query = query.or(
-      [
-        `id_bc.ilike.%${searchTerm}%`,
-        `nama_pengirim.ilike.%${searchTerm}%`,
-        `nim.ilike.%${searchTerm}%`,
-        `nama_event.ilike.%${searchTerm}%`,
-      ].join(',')
-    );
-  }
-
-  const [{ data: rows, error: listErr }, { data: allStatuses, error: statErr }] =
-    await Promise.all([query, supabase.from('bc_orders').select('status')]);
-
-  if (listErr) throw listErr;
-  if (statErr) throw statErr;
+  if (listRes.error) throw listRes.error;
+  if (totalRes.error) throw totalRes.error;
+  if (reviewRes.error) throw reviewRes.error;
+  if (antreanRes.error) throw antreanRes.error;
+  if (publishedRes.error) throw publishedRes.error;
 
   const stats = {
-    total: 0,
-    review: 0,
-    antrean: 0,
-    published: 0,
+    total: totalRes.count ?? 0,
+    review: reviewRes.count ?? 0,
+    antrean: antreanRes.count ?? 0,
+    published: publishedRes.count ?? 0,
   };
 
-  for (const row of allStatuses ?? []) {
-    stats.total += 1;
-    if (row.status === 'Review') stats.review += 1;
-    else if (row.status === 'ACC' || row.status === 'Reschedule') stats.antrean += 1;
-    else if (row.status === 'Published') stats.published += 1;
-  }
-
-  const sorted = [...((rows ?? []) as BcOrderRow[])].sort((a, b) => {
-    if (params.tab === 'antrean') {
-      const aSched = `${a.tanggal_final ?? '9999-99-99'} ${a.jam_final ?? '99:99'}`;
-      const bSched = `${b.tanggal_final ?? '9999-99-99'} ${b.jam_final ?? '99:99'}`;
-      const diff = aSched.localeCompare(bSched);
-      if (diff !== 0) return diff;
-      return a.created_at.localeCompare(b.created_at);
-    }
-    if (params.tab === 'review') {
-      const aReq = `${a.tanggal_request} ${a.jam_request}`;
-      const bReq = `${b.tanggal_request} ${b.jam_request}`;
-      const diff = aReq.localeCompare(bReq);
-      if (diff !== 0) return diff;
-      return a.created_at.localeCompare(b.created_at);
-    }
-    return b.updated_at.localeCompare(a.updated_at);
-  });
-
-  const totalItems = sorted.length;
+  const rows = (listRes.data ?? []) as Array<
+    BcOrderRow & { is_past_due?: boolean; total_count?: number }
+  >;
+  const totalItems = rows.length > 0 ? Number(rows[0].total_count ?? rows.length) : 0;
   const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
-  const offset = (page - 1) * PAGE_SIZE;
 
-  const items = sorted.slice(offset, offset + PAGE_SIZE).map((row) => ({
-    ...row,
-    isPastDue: isPastDueWib(row, today, nowTime),
+  const items = rows.map((row) => ({
+    id_bc: row.id_bc,
+    created_at: row.created_at,
+    nama_pengirim: row.nama_pengirim,
+    nim: row.nim,
+    nama_event: row.nama_event,
+    jenis_bc: row.jenis_bc,
+    tanggal_request: row.tanggal_request,
+    jam_request: row.jam_request,
+    urgent: Boolean(row.urgent),
+    poster_url: row.poster_url,
+    isi_bc: row.isi_bc,
+    status: row.status,
+    tanggal_final: row.tanggal_final,
+    jam_final: row.jam_final,
+    catatan_admin: row.catatan_admin,
+    pesan_ke_pengaju: row.pesan_ke_pengaju,
+    published_at: row.published_at,
+    updated_by: row.updated_by,
+    updated_at: row.updated_at,
+    version: row.version,
+    isPastDue: Boolean(row.is_past_due),
   }));
 
   return {

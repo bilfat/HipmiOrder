@@ -106,16 +106,23 @@ describe('public services & routes', () => {
     // Idempotency hit on POST /api/public/mekraf returns cached 201 without creating another order
     mockFrom.mockImplementation((table: string) => {
       if (table === 'idempotency_keys') {
-        return makeQueryChain({
-          data: {
-            response_status: 201,
-            response_body: {
-              success: true,
-              data: { id: 'DSG-CACHED01', status: 'Pending' },
-            },
-          },
-          error: null,
-        });
+        return {
+          insert: async () => ({ error: { code: '23505', message: 'duplicate' } }),
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({
+                data: {
+                  response_status: 201,
+                  response_body: {
+                    success: true,
+                    data: { id: 'DSG-CACHED01', status: 'Pending' },
+                  },
+                },
+                error: null,
+              }),
+            }),
+          }),
+        };
       }
       return makeQueryChain({ data: null, error: null });
     });
@@ -284,28 +291,31 @@ describe('public services & routes', () => {
     ]);
 
     // Also verify listPublicBroadcast strips pesan_ke_pengaju & masks names
-    mockFrom.mockImplementation(() =>
-      makeQueryChain({
-        data: [
-          {
-            id_bc: 'BC-SOONER',
-            nama_pengirim: 'Dian Pertiwi',
-            nama_event: 'Sooner Reschedule',
-            jenis_bc: 'Reminder Event',
-            tanggal_request: '2026-12-22',
-            jam_request: '09:00',
-            urgent: false,
-            status: 'Reschedule',
-            tanggal_final: '2026-12-22',
-            jam_final: '12:00',
-            created_at: '2026-12-18T09:00:00Z',
-            pesan_ke_pengaju: 'PRIVATE REASON',
-            isi_bc: 'PRIVATE BC',
-          },
-        ],
-        error: null,
-      })
-    );
+    mockRpc.mockImplementation(async (fn: string) => {
+      if (fn === 'rpc_list_public_broadcast') {
+        return {
+          data: [
+            {
+              id_bc: 'BC-SOONER',
+              nama_pengirim: 'Dian Pertiwi',
+              nama_event: 'Sooner Reschedule',
+              jenis_bc: 'Reminder Event',
+              tanggal_request: '2026-12-22',
+              jam_request: '09:00',
+              urgent: false,
+              status: 'Reschedule',
+              tanggal_final: '2026-12-22',
+              jam_final: '12:00',
+              created_at: '2026-12-18T09:00:00Z',
+              total_count: 1,
+            },
+          ],
+          error: null,
+        };
+      }
+      return { data: [{ allowed: true, remaining: 10, reset_at: new Date().toISOString() }], error: null };
+    });
+    mockFrom.mockImplementation(() => makeQueryChain({ data: null, count: 1, error: null }));
 
     const listRes = await listPublicBroadcast({ page: 1 });
     expect(listRes.items[0].namaPengirim).toBe('Dian P.');
