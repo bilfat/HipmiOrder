@@ -50,6 +50,7 @@ export function BroadcastDashboardClient() {
   const [initialLoading, setInitialLoading] = useState(true);
   const [fetching, setFetching] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
 
   const [formOpen, setFormOpen] = useState(false);
   const [successId, setSuccessId] = useState<string | null>(null);
@@ -63,51 +64,61 @@ export function BroadcastDashboardClient() {
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
-  const fetchMeta = useCallback(async () => {
-    try {
-      const res = await fetch('/api/public/meta');
-      const json = await res.json();
-      if (res.ok && json.success) {
-        setMeta(json.data);
-      }
-    } catch {
-      // Non-fatal
-    }
+  const triggerReload = useCallback(() => {
+    setFetching(true);
+    setReloadTick((t) => t + 1);
   }, []);
 
-  const fetchList = useCallback(async () => {
-    setFetching(true);
-    setErrorMsg(null);
-    try {
-      const params = new URLSearchParams();
-      if (debouncedQuery) params.set('q', debouncedQuery);
-      if (statusFilter !== 'Semua') params.set('status', statusFilter);
-      params.set('page', String(page));
-
-      const res = await fetch(`/api/public/broadcast?${params.toString()}`);
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.message ?? 'Gagal memuat daftar broadcast.');
-      }
-
-      setStats(json.data.stats);
-      setItems(json.data.items);
-      setPagination(json.data.pagination);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal memuat daftar broadcast.');
-    } finally {
-      setInitialLoading(false);
-      setFetching(false);
-    }
-  }, [debouncedQuery, statusFilter, page]);
+  useEffect(() => {
+    let active = true;
+    fetch('/api/public/meta')
+      .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
+      .then(({ ok, json }) => {
+        if (active && ok && json.success) {
+          setMeta(json.data);
+        }
+      })
+      .catch(() => {
+        // Non-fatal
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadTick]);
 
   useEffect(() => {
-    fetchMeta();
-  }, [fetchMeta]);
+    let active = true;
+    const params = new URLSearchParams();
+    if (debouncedQuery) params.set('q', debouncedQuery);
+    if (statusFilter !== 'Semua') params.set('status', statusFilter);
+    params.set('page', String(page));
 
-  useEffect(() => {
-    fetchList();
-  }, [fetchList]);
+    fetch(`/api/public/broadcast?${params.toString()}`)
+      .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
+      .then(({ ok, json }) => {
+        if (!active) return;
+        if (!ok || !json.success) {
+          throw new Error(json.message ?? 'Gagal memuat daftar broadcast.');
+        }
+        setStats(json.data.stats);
+        setItems(json.data.items);
+        setPagination(json.data.pagination);
+        setErrorMsg(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setErrorMsg(err instanceof Error ? err.message : 'Gagal memuat daftar broadcast.');
+      })
+      .finally(() => {
+        if (!active) return;
+        setInitialLoading(false);
+        setFetching(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [debouncedQuery, statusFilter, page, reloadTick]);
 
   const handleOrderCreated = (createdId: string) => {
     setFormOpen(false);
@@ -115,8 +126,7 @@ export function BroadcastDashboardClient() {
       setSuccessId(createdId);
     }, 170);
     setPage(1);
-    fetchList();
-    fetchMeta();
+    triggerReload();
   };
 
   const isFiltered = Boolean(debouncedQuery || statusFilter !== 'Semua');
@@ -200,7 +210,7 @@ export function BroadcastDashboardClient() {
               />
               <SecondaryButton
                 size="md"
-                onClick={fetchList}
+                onClick={triggerReload}
                 disabled={fetching}
                 aria-label="Muat ulang daftar broadcast"
                 icon={
@@ -216,7 +226,7 @@ export function BroadcastDashboardClient() {
         {initialLoading || (fetching && items.length === 0) ? (
           <TableSkeleton rows={6} columns={8} />
         ) : errorMsg ? (
-          <ErrorState message={errorMsg} onRetry={fetchList} />
+          <ErrorState message={errorMsg} onRetry={triggerReload} />
         ) : items.length === 0 && isFiltered ? (
           <EmptyState
             icon={<SearchX size={24} />}

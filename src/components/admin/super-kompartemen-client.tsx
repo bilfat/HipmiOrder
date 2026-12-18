@@ -28,27 +28,37 @@ export function SuperKompartemenClient() {
   const [active, setActive] = useState(true);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
 
-  const fetchItems = useCallback(async () => {
+  const triggerReload = useCallback(() => {
     setLoading(true);
-    setErrorMsg(null);
-    try {
-      const res = await fetch('/api/admin/super/kompartemen');
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.message ?? 'Gagal memuat daftar kompartemen.');
-      }
-      setItems(json.data);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal memuat daftar kompartemen.');
-    } finally {
-      setLoading(false);
-    }
+    setReloadTick((t) => t + 1);
   }, []);
 
   useEffect(() => {
-    fetchItems();
-  }, [fetchItems]);
+    let active = true;
+    fetch('/api/admin/super/kompartemen')
+      .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
+      .then(({ ok, json }) => {
+        if (!active) return;
+        if (!ok || !json.success) {
+          throw new Error(json.message ?? 'Gagal memuat daftar kompartemen.');
+        }
+        setItems(json.data);
+        setErrorMsg(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setErrorMsg(err instanceof Error ? err.message : 'Gagal memuat daftar kompartemen.');
+      })
+      .finally(() => {
+        if (!active) return;
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadTick]);
 
   const openCreate = () => {
     setEditing(null);
@@ -90,7 +100,7 @@ export function SuperKompartemenClient() {
 
       setModalOpen(false);
       showToast(editing ? 'Kompartemen diperbarui.' : 'Kompartemen ditambahkan.');
-      fetchItems();
+      triggerReload();
     } catch {
       setFormError('Koneksi bermasalah.');
     } finally {
@@ -111,7 +121,7 @@ export function SuperKompartemenClient() {
         return;
       }
       showToast(`Kompartemen ${item.nama_kompartemen} ${!item.active ? 'diaktifkan' : 'dinonaktifkan'}.`);
-      fetchItems();
+      triggerReload();
     } catch {
       showToast('Koneksi bermasalah.', 'error');
     }
@@ -139,7 +149,7 @@ export function SuperKompartemenClient() {
         {loading ? (
           <TableSkeleton rows={6} columns={4} />
         ) : errorMsg ? (
-          <ErrorState message={errorMsg} onRetry={fetchItems} />
+          <ErrorState message={errorMsg} onRetry={triggerReload} />
         ) : items.length === 0 ? (
           <EmptyState
             icon={<Building2 size={24} />}

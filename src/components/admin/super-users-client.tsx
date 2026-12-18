@@ -41,27 +41,37 @@ export function SuperUsersClient({ currentUserId }: { currentUserId: string }) {
   const [resetLinkModal, setResetLinkModal] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [resettingId, setResettingId] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
 
-  const fetchUsers = useCallback(async () => {
+  const triggerReload = useCallback(() => {
     setLoading(true);
-    setErrorMsg(null);
-    try {
-      const res = await fetch('/api/admin/super/users');
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.message ?? 'Gagal memuat daftar akun admin.');
-      }
-      setUsers(json.data);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal memuat daftar akun admin.');
-    } finally {
-      setLoading(false);
-    }
+    setReloadTick((t) => t + 1);
   }, []);
 
   useEffect(() => {
-    fetchUsers();
-  }, [fetchUsers]);
+    let active = true;
+    fetch('/api/admin/super/users')
+      .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
+      .then(({ ok, json }) => {
+        if (!active) return;
+        if (!ok || !json.success) {
+          throw new Error(json.message ?? 'Gagal memuat daftar akun admin.');
+        }
+        setUsers(json.data);
+        setErrorMsg(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setErrorMsg(err instanceof Error ? err.message : 'Gagal memuat daftar akun admin.');
+      })
+      .finally(() => {
+        if (!active) return;
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadTick]);
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
@@ -90,7 +100,7 @@ export function SuperUsersClient({ currentUserId }: { currentUserId: string }) {
       setResetLinkModal(json.data.resetLink);
       setCopiedLink(false);
       showToast('Akun admin berhasil dibuat.');
-      fetchUsers();
+      triggerReload();
     } catch {
       setCreateError('Koneksi bermasalah.');
     } finally {
@@ -129,7 +139,7 @@ export function SuperUsersClient({ currentUserId }: { currentUserId: string }) {
 
       setEditTarget(null);
       showToast('Akun admin diperbarui.');
-      fetchUsers();
+      triggerReload();
     } catch {
       setEditError('Koneksi bermasalah.');
     } finally {
@@ -191,7 +201,7 @@ export function SuperUsersClient({ currentUserId }: { currentUserId: string }) {
         {loading ? (
           <TableSkeleton rows={5} columns={5} />
         ) : errorMsg ? (
-          <ErrorState message={errorMsg} onRetry={fetchUsers} />
+          <ErrorState message={errorMsg} onRetry={triggerReload} />
         ) : users.length === 0 ? (
           <EmptyState
             icon={<Plus size={22} />}

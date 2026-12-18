@@ -61,27 +61,37 @@ export function SuperOverviewClient() {
   const [stats, setStats] = useState<OverviewStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
 
-  const loadOverview = async () => {
+  const retryLoad = () => {
     setLoading(true);
-    setErrorMsg(null);
-    try {
-      const res = await fetch('/api/admin/super/overview');
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.message ?? 'Gagal memuat ringkasan Super Admin.');
-      }
-      setStats(json.data);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal memuat ringkasan Super Admin.');
-    } finally {
-      setLoading(false);
-    }
+    setReloadTick((t) => t + 1);
   };
 
   useEffect(() => {
-    loadOverview();
-  }, []);
+    let active = true;
+    fetch('/api/admin/super/overview')
+      .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
+      .then(({ ok, json }) => {
+        if (!active) return;
+        if (!ok || !json.success) {
+          throw new Error(json.message ?? 'Gagal memuat ringkasan Super Admin.');
+        }
+        setStats(json.data);
+        setErrorMsg(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setErrorMsg(err instanceof Error ? err.message : 'Gagal memuat ringkasan Super Admin.');
+      })
+      .finally(() => {
+        if (!active) return;
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadTick]);
 
   return (
     <div className="space-y-6">
@@ -92,7 +102,7 @@ export function SuperOverviewClient() {
       {loading ? (
         <StatCardsSkeleton />
       ) : errorMsg || !stats ? (
-        <ErrorState message={errorMsg ?? undefined} onRetry={loadOverview} />
+        <ErrorState message={errorMsg ?? undefined} onRetry={retryLoad} />
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <StatCard

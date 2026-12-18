@@ -34,6 +34,7 @@ export function SuperActivityClient() {
 
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -43,33 +44,42 @@ export function SuperActivityClient() {
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
-  const fetchLogs = useCallback(async () => {
+  const triggerReload = useCallback(() => {
     setLoading(true);
-    setErrorMsg(null);
-    try {
-      const params = new URLSearchParams();
-      if (moduleFilter !== 'Semua') params.set('module', moduleFilter);
-      if (debouncedQ) params.set('q', debouncedQ);
-      params.set('page', String(page));
-      params.set('limit', String(ACTIVITY_PAGE_SIZE));
-
-      const res = await fetch(`/api/admin/super/activity?${params.toString()}`);
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.message ?? 'Gagal memuat log aktivitas.');
-      }
-      setItems(json.data.items);
-      setPagination(json.data.pagination);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal memuat log aktivitas.');
-    } finally {
-      setLoading(false);
-    }
-  }, [moduleFilter, debouncedQ, page]);
+    setReloadTick((t) => t + 1);
+  }, []);
 
   useEffect(() => {
-    fetchLogs();
-  }, [fetchLogs]);
+    let active = true;
+    const params = new URLSearchParams();
+    if (moduleFilter !== 'Semua') params.set('module', moduleFilter);
+    if (debouncedQ) params.set('q', debouncedQ);
+    params.set('page', String(page));
+    params.set('limit', String(ACTIVITY_PAGE_SIZE));
+
+    fetch(`/api/admin/super/activity?${params.toString()}`)
+      .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
+      .then(({ ok, json }) => {
+        if (!active) return;
+        if (!ok || !json.success) {
+          throw new Error(json.message ?? 'Gagal memuat log aktivitas.');
+        }
+        setItems(json.data.items);
+        setPagination(json.data.pagination);
+        setErrorMsg(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setErrorMsg(err instanceof Error ? err.message : 'Gagal memuat log aktivitas.');
+      })
+      .finally(() => {
+        if (!active) return;
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [moduleFilter, debouncedQ, page, reloadTick]);
 
   return (
     <div className="space-y-5">
@@ -111,7 +121,7 @@ export function SuperActivityClient() {
             />
             <SecondaryButton
               size="md"
-              onClick={fetchLogs}
+              onClick={triggerReload}
               disabled={loading}
               aria-label="Muat ulang log aktivitas"
               icon={<RefreshCw size={15} className={loading ? 'animate-spin' : undefined} />}
@@ -124,7 +134,7 @@ export function SuperActivityClient() {
         {loading ? (
           <TableSkeleton rows={6} columns={5} />
         ) : errorMsg ? (
-          <ErrorState message={errorMsg} onRetry={fetchLogs} />
+          <ErrorState message={errorMsg} onRetry={triggerReload} />
         ) : items.length === 0 ? (
           <EmptyState
             icon={<History size={24} />}

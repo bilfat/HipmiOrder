@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { Link2 } from 'lucide-react';
 import type { PublicMeta } from '@/types/api';
 import { PrimaryButton, SecondaryButton } from '@/components/ui/button';
@@ -42,31 +42,27 @@ export function DesignOrderFormModal({
   const [serverError, setServerError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  useEffect(() => {
-    if (open) {
-      idempotencyRef.current = makeIdempotencyKey();
-      setServerError(null);
-      setFieldErrors({});
-      if (!kompartemenId && meta?.kompartemen.length) {
-        setKompartemenId(meta.kompartemen[0].id);
-      }
-      if (!deadline && meta?.wibToday) {
-        setDeadline(meta.wibToday);
-      }
-    }
-  }, [open, meta, kompartemenId, deadline]);
+  const effectiveKompartemenId = kompartemenId || meta?.kompartemen[0]?.id || '';
+  const effectiveDeadline = deadline || meta?.wibToday || '';
 
   const resetForm = () => {
+    idempotencyRef.current = makeIdempotencyKey();
     setNama('');
     setNim('');
-    setKompartemenId(meta?.kompartemen[0]?.id ?? '');
+    setKompartemenId('');
     setNamaEvent('');
-    setDeadline(meta?.wibToday ?? '');
+    setDeadline('');
     setReferensiUrl('');
     setDeskripsi('');
     setWebsite('');
     setServerError(null);
     setFieldErrors({});
+  };
+
+  const handleClose = () => {
+    setServerError(null);
+    setFieldErrors({});
+    onClose();
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -85,9 +81,9 @@ export function DesignOrderFormModal({
         body: JSON.stringify({
           nama,
           nim,
-          kompartemenId,
+          kompartemenId: effectiveKompartemenId,
           namaEvent,
-          deadline,
+          deadline: effectiveDeadline,
           referensiUrl,
           deskripsi,
           website,
@@ -118,13 +114,13 @@ export function DesignOrderFormModal({
   return (
     <Modal
       open={open}
-      onClose={onClose}
+      onClose={handleClose}
       title="Tambah Pengajuan Desain"
       size="md"
       preventClose={submitting}
       footer={
         <>
-          <SecondaryButton onClick={onClose} disabled={submitting}>
+          <SecondaryButton onClick={handleClose} disabled={submitting}>
             Batal
           </SecondaryButton>
           <PrimaryButton
@@ -216,7 +212,7 @@ export function DesignOrderFormModal({
             <select
               id="mekraf-kompartemen"
               required
-              value={kompartemenId}
+              value={effectiveKompartemenId}
               onChange={(e) => setKompartemenId(e.target.value)}
               className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface-raised)] px-3.5 text-[16px] sm:text-[14px] text-[var(--text)] focus:border-[var(--brand)] focus:outline-none cursor-pointer"
             >
@@ -243,7 +239,7 @@ export function DesignOrderFormModal({
               type="date"
               required
               min={meta?.wibToday}
-              value={deadline}
+              value={effectiveDeadline}
               onChange={(e) => setDeadline(e.target.value)}
               className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface-raised)] px-3.5 text-[16px] sm:text-[14px] text-[var(--text)] focus:border-[var(--brand)] focus:outline-none"
             />

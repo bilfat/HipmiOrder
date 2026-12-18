@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link2 } from 'lucide-react';
 import { BC_CATEGORIES, type BcCategory, type BcTimeSlot } from '@/lib/constants';
 import type { PublicMeta } from '@/types/api';
@@ -45,12 +45,14 @@ export function BroadcastOrderFormModal({
   const [serverError, setServerError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
+  const effectiveTanggal = tanggalRequest || meta?.wibToday || '';
+
   const slotStates = useMemo(() => {
     const slots = meta?.bcTimeSlots ?? [];
-    const isToday = Boolean(meta && tanggalRequest === meta.wibToday);
+    const isToday = Boolean(meta && effectiveTanggal === meta.wibToday);
     const occupiedSet = new Set(
       (meta?.occupiedSlots ?? [])
-        .filter((s) => s.tanggal === tanggalRequest)
+        .filter((s) => s.tanggal === effectiveTanggal)
         .map((s) => s.jam)
     );
 
@@ -66,35 +68,22 @@ export function BroadcastOrderFormModal({
         }`,
       };
     });
-  }, [meta, tanggalRequest]);
+  }, [meta, effectiveTanggal]);
 
-  useEffect(() => {
-    if (open) {
-      idempotencyRef.current = makeIdempotencyKey();
-      setServerError(null);
-      setFieldErrors({});
-      if (!tanggalRequest && meta?.wibToday) {
-        setTanggalRequest(meta.wibToday);
-      }
-    }
-  }, [open, meta, tanggalRequest]);
-
-  useEffect(() => {
+  const effectiveJam = useMemo(() => {
     const current = slotStates.find((s) => s.value === jamRequest);
-    if (current?.disabled) {
-      const firstValid = slotStates.find((s) => !s.disabled);
-      if (firstValid) {
-        setJamRequest(firstValid.value);
-      }
-    }
+    if (current && !current.disabled) return jamRequest;
+    const firstValid = slotStates.find((s) => !s.disabled);
+    return firstValid?.value ?? jamRequest;
   }, [slotStates, jamRequest]);
 
   const resetForm = () => {
+    idempotencyRef.current = makeIdempotencyKey();
     setNamaPengirim('');
     setNim('');
     setNamaEvent('');
     setJenisBc(BC_CATEGORIES[0]);
-    setTanggalRequest(meta?.wibToday ?? '');
+    setTanggalRequest('');
     setJamRequest('09:00');
     setUrgent(false);
     setPosterUrl('');
@@ -102,6 +91,12 @@ export function BroadcastOrderFormModal({
     setWebsite('');
     setServerError(null);
     setFieldErrors({});
+  };
+
+  const handleClose = () => {
+    setServerError(null);
+    setFieldErrors({});
+    onClose();
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -122,8 +117,8 @@ export function BroadcastOrderFormModal({
           nim,
           namaEvent,
           jenisBc,
-          tanggalRequest,
-          jamRequest,
+          tanggalRequest: effectiveTanggal,
+          jamRequest: effectiveJam,
           urgent,
           posterUrl,
           isiBc,
@@ -153,13 +148,13 @@ export function BroadcastOrderFormModal({
   return (
     <Modal
       open={open}
-      onClose={onClose}
+      onClose={handleClose}
       title="Tambah Pengajuan Broadcast"
       size="md"
       preventClose={submitting}
       footer={
         <>
-          <SecondaryButton onClick={onClose} disabled={submitting}>
+          <SecondaryButton onClick={handleClose} disabled={submitting}>
             Batal
           </SecondaryButton>
           <PrimaryButton type="submit" form={formId} loading={submitting}>
@@ -289,7 +284,7 @@ export function BroadcastOrderFormModal({
               type="date"
               required
               min={meta?.wibToday}
-              value={tanggalRequest}
+              value={effectiveTanggal}
               onChange={(e) => setTanggalRequest(e.target.value)}
               className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface-raised)] px-3.5 text-[16px] sm:text-[14px] text-[var(--text)] focus:border-[var(--brand)] focus:outline-none"
             />
@@ -307,7 +302,7 @@ export function BroadcastOrderFormModal({
             </label>
             <select
               id="bc-jam"
-              value={jamRequest}
+              value={effectiveJam}
               onChange={(e) => setJamRequest(e.target.value as BcTimeSlot)}
               className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--surface-raised)] px-3.5 text-[16px] sm:text-[14px] text-[var(--text)] focus:border-[var(--brand)] focus:outline-none cursor-pointer"
             >

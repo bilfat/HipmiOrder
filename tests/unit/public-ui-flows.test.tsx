@@ -4,7 +4,9 @@ import { DesignOrderFormModal } from '@/components/forms/design-order-form';
 import { BroadcastOrderFormModal } from '@/components/forms/broadcast-order-form';
 import { OrderLookup } from '@/components/orders/order-lookup';
 
-const META_FIXTURE = {
+import type { PublicMeta } from '@/types/api';
+
+const META_FIXTURE: PublicMeta = {
   kompartemen: [
     { id: 'k-1', nama_kompartemen: 'Medkraf' },
     { id: 'k-2', nama_kompartemen: 'PSDM' },

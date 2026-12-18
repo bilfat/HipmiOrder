@@ -51,6 +51,7 @@ export function AdminMekrafClient() {
   const [initialLoading, setInitialLoading] = useState(true);
   const [fetching, setFetching] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [selectedOrder, setSelectedOrder] = useState<AdminDesignOrder | null>(null);
 
   useEffect(() => {
@@ -61,35 +62,44 @@ export function AdminMekrafClient() {
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
-  const fetchList = useCallback(async () => {
+  const triggerReload = useCallback(() => {
     setFetching(true);
-    setErrorMsg(null);
-    try {
-      const params = new URLSearchParams();
-      if (debouncedQuery) params.set('q', debouncedQuery);
-      if (statusFilter !== 'Semua') params.set('status', statusFilter);
-      params.set('page', String(page));
-
-      const res = await fetch(`/api/admin/mekraf?${params.toString()}`);
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.message ?? 'Gagal memuat data admin Mekraf.');
-      }
-
-      setStats(json.data.stats);
-      setItems(json.data.items);
-      setPagination(json.data.pagination);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal memuat data admin Mekraf.');
-    } finally {
-      setInitialLoading(false);
-      setFetching(false);
-    }
-  }, [debouncedQuery, statusFilter, page]);
+    setReloadTick((t) => t + 1);
+  }, []);
 
   useEffect(() => {
-    fetchList();
-  }, [fetchList]);
+    let active = true;
+    const params = new URLSearchParams();
+    if (debouncedQuery) params.set('q', debouncedQuery);
+    if (statusFilter !== 'Semua') params.set('status', statusFilter);
+    params.set('page', String(page));
+
+    fetch(`/api/admin/mekraf?${params.toString()}`)
+      .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
+      .then(({ ok, json }) => {
+        if (!active) return;
+        if (!ok || !json.success) {
+          throw new Error(json.message ?? 'Gagal memuat data admin Mekraf.');
+        }
+        setStats(json.data.stats);
+        setItems(json.data.items);
+        setPagination(json.data.pagination);
+        setErrorMsg(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setErrorMsg(err instanceof Error ? err.message : 'Gagal memuat data admin Mekraf.');
+      })
+      .finally(() => {
+        if (!active) return;
+        setInitialLoading(false);
+        setFetching(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [debouncedQuery, statusFilter, page, reloadTick]);
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -148,7 +158,7 @@ export function AdminMekrafClient() {
             />
             <SecondaryButton
               size="md"
-              onClick={fetchList}
+              onClick={triggerReload}
               disabled={fetching}
               aria-label="Muat ulang daftar order Mekraf"
               icon={<RefreshCw size={15} className={fetching ? 'animate-spin' : undefined} />}
@@ -161,7 +171,7 @@ export function AdminMekrafClient() {
         {initialLoading || (fetching && items.length === 0) ? (
           <TableSkeleton rows={6} columns={7} />
         ) : errorMsg ? (
-          <ErrorState message={errorMsg} onRetry={fetchList} />
+          <ErrorState message={errorMsg} onRetry={triggerReload} />
         ) : items.length === 0 ? (
           <EmptyState
             icon={<ClipboardList size={24} />}
@@ -233,7 +243,7 @@ export function AdminMekrafClient() {
       <DesignDetailModal
         order={selectedOrder}
         onClose={() => setSelectedOrder(null)}
-        onUpdated={fetchList}
+        onUpdated={triggerReload}
       />
     </div>
   );

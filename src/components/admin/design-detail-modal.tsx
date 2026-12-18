@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { formatWibDate, formatWibDateTime } from '@/lib/time';
 import type { DesignStatus } from '@/lib/constants';
 import type { DesignOrderRow } from '@/types/database';
@@ -27,25 +27,34 @@ function getAllowedNextStatuses(current: DesignStatus): DesignStatus[] {
 }
 
 export function DesignDetailModal({ order, onClose, onUpdated }: DesignDetailModalProps) {
+  if (!order) return null;
+  return (
+    <DesignDetailModalInner
+      key={`${order.id_design}-${order.status}-${order.version}`}
+      order={order}
+      onClose={onClose}
+      onUpdated={onUpdated}
+    />
+  );
+}
+
+function DesignDetailModalInner({
+  order,
+  onClose,
+  onUpdated,
+}: {
+  order: AdminDesignOrder;
+  onClose: () => void;
+  onUpdated: () => void;
+}) {
   const formId = useId();
   const { showToast } = useToast();
 
-  const [status, setStatus] = useState<DesignStatus>('Pending');
-  const [hasilDesignUrl, setHasilDesignUrl] = useState('');
-  const [catatanAdmin, setCatatanAdmin] = useState('');
+  const [status, setStatus] = useState<DesignStatus>(order.status);
+  const [hasilDesignUrl, setHasilDesignUrl] = useState(order.hasil_design_url ?? '');
+  const [catatanAdmin, setCatatanAdmin] = useState(order.catatan_admin ?? '');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (order) {
-      setStatus(order.status);
-      setHasilDesignUrl(order.hasil_design_url ?? '');
-      setCatatanAdmin(order.catatan_admin ?? '');
-      setErrorMsg(null);
-    }
-  }, [order]);
-
-  if (!order) return null;
 
   const allowedStatuses = getAllowedNextStatuses(order.status);
 

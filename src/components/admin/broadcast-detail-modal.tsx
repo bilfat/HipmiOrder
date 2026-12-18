@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { CalendarClock, Check, CircleX, Copy, Send } from 'lucide-react';
 import { BC_SLOT_LABELS, BC_TIME_SLOTS, type BcTimeSlot } from '@/lib/constants';
 import { formatWibDateTime } from '@/lib/time';
@@ -32,34 +32,39 @@ export function BroadcastDetailModal({
   onClose,
   onUpdated,
 }: BroadcastDetailModalProps) {
+  if (!order) return null;
+  return (
+    <BroadcastDetailModalInner
+      key={`${order.id_bc}-${order.status}-${order.version}`}
+      order={order}
+      onClose={onClose}
+      onUpdated={onUpdated}
+    />
+  );
+}
+
+function BroadcastDetailModalInner({
+  order,
+  onClose,
+  onUpdated,
+}: {
+  order: AdminBroadcastOrder;
+  onClose: () => void;
+  onUpdated: () => void;
+}) {
   const { showToast } = useToast();
 
   const [copiedText, setCopiedText] = useState(false);
   const [mode, setMode] = useState<'view' | 'reschedule' | 'reject'>('view');
   const [confirmAction, setConfirmAction] = useState<'ACC' | 'Published' | 'Rejected' | null>(null);
 
-  const [tanggalFinal, setTanggalFinal] = useState('');
-  const [jamFinal, setJamFinal] = useState<BcTimeSlot>('09:00');
-  const [pesanKePengaju, setPesanKePengaju] = useState('');
-  const [catatanAdmin, setCatatanAdmin] = useState('');
+  const [tanggalFinal, setTanggalFinal] = useState(order.tanggal_final ?? order.tanggal_request);
+  const [jamFinal, setJamFinal] = useState<BcTimeSlot>(order.jam_final ?? order.jam_request);
+  const [pesanKePengaju, setPesanKePengaju] = useState(order.pesan_ke_pengaju ?? '');
+  const [catatanAdmin, setCatatanAdmin] = useState(order.catatan_admin ?? '');
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (order) {
-      setMode('view');
-      setConfirmAction(null);
-      setTanggalFinal(order.tanggal_final ?? order.tanggal_request);
-      setJamFinal(order.jam_final ?? order.jam_request);
-      setPesanKePengaju(order.pesan_ke_pengaju ?? '');
-      setCatatanAdmin(order.catatan_admin ?? '');
-      setErrorMsg(null);
-      setCopiedText(false);
-    }
-  }, [order]);
-
-  if (!order) return null;
 
   const handleCopyBroadcast = async () => {
     try {

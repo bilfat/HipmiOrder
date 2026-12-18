@@ -49,6 +49,7 @@ export function AdminBroadcastClient() {
   const [initialLoading, setInitialLoading] = useState(true);
   const [fetching, setFetching] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [selectedOrder, setSelectedOrder] = useState<AdminBroadcastOrder | null>(null);
 
   useEffect(() => {
@@ -59,40 +60,49 @@ export function AdminBroadcastClient() {
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
-  const fetchList = useCallback(async () => {
+  const triggerReload = useCallback(() => {
     setFetching(true);
-    setErrorMsg(null);
-    try {
-      const params = new URLSearchParams();
-      params.set('tab', tab);
-      if (debouncedQuery) params.set('q', debouncedQuery);
-      if (jenisFilter !== 'Semua') params.set('jenisBc', jenisFilter);
-      if (urgentFilter !== 'Semua') params.set('urgent', urgentFilter);
-      if (tab === 'riwayat' && historyStatus !== 'Semua') {
-        params.set('status', historyStatus);
-      }
-      params.set('page', String(page));
-
-      const res = await fetch(`/api/admin/broadcast?${params.toString()}`);
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.message ?? 'Gagal memuat data admin Broadcast.');
-      }
-
-      setStats(json.data.stats);
-      setItems(json.data.items);
-      setPagination(json.data.pagination);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal memuat data admin Broadcast.');
-    } finally {
-      setInitialLoading(false);
-      setFetching(false);
-    }
-  }, [tab, debouncedQuery, jenisFilter, urgentFilter, historyStatus, page]);
+    setReloadTick((t) => t + 1);
+  }, []);
 
   useEffect(() => {
-    fetchList();
-  }, [fetchList]);
+    let active = true;
+    const params = new URLSearchParams();
+    params.set('tab', tab);
+    if (debouncedQuery) params.set('q', debouncedQuery);
+    if (jenisFilter !== 'Semua') params.set('jenisBc', jenisFilter);
+    if (urgentFilter !== 'Semua') params.set('urgent', urgentFilter);
+    if (tab === 'riwayat' && historyStatus !== 'Semua') {
+      params.set('status', historyStatus);
+    }
+    params.set('page', String(page));
+
+    fetch(`/api/admin/broadcast?${params.toString()}`)
+      .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
+      .then(({ ok, json }) => {
+        if (!active) return;
+        if (!ok || !json.success) {
+          throw new Error(json.message ?? 'Gagal memuat data admin Broadcast.');
+        }
+        setStats(json.data.stats);
+        setItems(json.data.items);
+        setPagination(json.data.pagination);
+        setErrorMsg(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setErrorMsg(err instanceof Error ? err.message : 'Gagal memuat data admin Broadcast.');
+      })
+      .finally(() => {
+        if (!active) return;
+        setInitialLoading(false);
+        setFetching(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [tab, debouncedQuery, jenisFilter, urgentFilter, historyStatus, page, reloadTick]);
 
   const switchTab = (next: BroadcastTab) => {
     setTab(next);
@@ -151,7 +161,7 @@ export function AdminBroadcastClient() {
 
             <SecondaryButton
               size="md"
-              onClick={fetchList}
+              onClick={triggerReload}
               disabled={fetching}
               aria-label="Muat ulang daftar broadcast"
               icon={<RefreshCw size={15} className={fetching ? 'animate-spin' : undefined} />}
@@ -219,7 +229,7 @@ export function AdminBroadcastClient() {
         {initialLoading || (fetching && items.length === 0) ? (
           <TableSkeleton rows={6} columns={8} />
         ) : errorMsg ? (
-          <ErrorState message={errorMsg} onRetry={fetchList} />
+          <ErrorState message={errorMsg} onRetry={triggerReload} />
         ) : items.length === 0 ? (
           <EmptyState
             icon={<ClipboardList size={24} />}
@@ -306,7 +316,7 @@ export function AdminBroadcastClient() {
       <BroadcastDetailModal
         order={selectedOrder}
         onClose={() => setSelectedOrder(null)}
-        onUpdated={fetchList}
+        onUpdated={triggerReload}
       />
     </div>
   );
