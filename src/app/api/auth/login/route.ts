@@ -1,5 +1,9 @@
 import type { NextRequest } from 'next/server';
 import { ROLE_DEFAULT_ROUTES } from '@/lib/constants';
+import {
+  authenticateViaHipmiCentral,
+  syncHipmiCentralAdminToLocal,
+} from '@/server/auth/hipmi-central';
 import { AppError, jsonError, jsonOk } from '@/server/http/errors';
 import { enforceRateLimit, getClientIp } from '@/server/security/rate-limit';
 import { getSupabaseAdmin } from '@/server/supabase/admin';
@@ -17,9 +21,24 @@ export async function POST(req: NextRequest) {
     const ip = getClientIp(req);
     await enforceRateLimit(`auth:login:${ip}:${email}`, 5, 900);
 
+    let loginEmail = email;
+    const hipmiResult = await authenticateViaHipmiCentral(email, password);
+    if (hipmiResult.status === 'denied') {
+      throw new AppError('FORBIDDEN', 403, hipmiResult.message);
+    }
+    if (hipmiResult.status === 'ok') {
+      await syncHipmiCentralAdminToLocal({
+        email: hipmiResult.user.email,
+        password,
+        nama: hipmiResult.user.nama,
+        role: hipmiResult.user.role,
+      });
+      loginEmail = hipmiResult.user.email;
+    }
+
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.auth.signInWithPassword({
-      email,
+      email: loginEmail,
       password,
     });
 
