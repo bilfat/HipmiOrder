@@ -23,6 +23,9 @@ export async function POST(req: NextRequest) {
 
     let loginEmail = email;
     const hipmiResult = await authenticateViaHipmiCentral(email, password);
+    if (hipmiResult.status === 'invalid_credentials') {
+      throw new AppError('INVALID_CREDENTIALS', 401, INVALID_LOGIN_MESSAGE);
+    }
     if (hipmiResult.status === 'denied') {
       throw new AppError('FORBIDDEN', 403, hipmiResult.message);
     }
