@@ -93,7 +93,30 @@ export function AdminBroadcastClient() {
   });
 
   const handleQuickAcc = async (row: AdminBroadcastOrder) => {
+    const prevItems = items;
+    const prevStats = stats;
     setUpdatingId(row.id_bc);
+    setItems((curr) =>
+      curr.map((item) =>
+        item.id_bc === row.id_bc
+          ? {
+              ...item,
+              status: 'ACC',
+              tanggal_final: row.tanggal_request,
+              jam_final: row.jam_request,
+              version: item.version + 1,
+            }
+          : item
+      )
+    );
+    if (stats) {
+      setStats({
+        ...stats,
+        review: Math.max(0, stats.review - 1),
+        antrean: stats.antrean + 1,
+      });
+    }
+
     try {
       const res = await fetch(`/api/admin/broadcast/${encodeURIComponent(row.id_bc)}`, {
         method: 'PATCH',
@@ -109,6 +132,8 @@ export function AdminBroadcastClient() {
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
+        setItems(prevItems);
+        setStats(prevStats);
         showToast(json.message ?? 'Gagal menyetujui jadwal broadcast.', 'error');
         if (json.code === 'SLOT_CONFLICT') {
           setModalState({ order: row, mode: 'reschedule' });
@@ -116,8 +141,10 @@ export function AdminBroadcastClient() {
         return;
       }
       showToast(`Order ${row.id_bc} disetujui (ACC). Pengaju boleh mengirim sesuai jadwal final.`);
-      triggerReload();
+      triggerSilentReload();
     } catch {
+      setItems(prevItems);
+      setStats(prevStats);
       showToast('Koneksi bermasalah saat memperbarui status.', 'error');
     } finally {
       setUpdatingId(null);

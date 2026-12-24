@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { History, RefreshCw } from 'lucide-react';
 import { ACTIVITY_PAGE_SIZE } from '@/lib/constants';
 import { formatWibDateTime } from '@/lib/time';
+import { useAutoRefresh } from '@/lib/use-auto-refresh';
 import type { PaginationMeta } from '@/types/api';
 import type { ActivityLogRow } from '@/types/database';
 import { SecondaryButton } from '@/components/ui/button';
@@ -31,7 +32,8 @@ export function SuperActivityClient() {
   const [debouncedQ, setDebouncedQ] = useState('');
   const [page, setPage] = useState(1);
 
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [fetching, setFetching] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
 
@@ -44,9 +46,15 @@ export function SuperActivityClient() {
   }, [searchInput]);
 
   const triggerReload = useCallback(() => {
-    setLoading(true);
+    setFetching(true);
     setReloadTick((t) => t + 1);
   }, []);
+
+  const triggerSilentReload = useCallback(() => {
+    setReloadTick((t) => t + 1);
+  }, []);
+
+  useAutoRefresh(triggerSilentReload, { intervalMs: 10_000 });
 
   useEffect(() => {
     let active = true;
@@ -73,7 +81,8 @@ export function SuperActivityClient() {
       })
       .finally(() => {
         if (!active) return;
-        setLoading(false);
+        setInitialLoading(false);
+        setFetching(false);
       });
     return () => {
       active = false;
@@ -82,10 +91,13 @@ export function SuperActivityClient() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h1 className="font-editorial text-[20px] sm:text-[26px] font-semibold text-[var(--text)]">
           Log Aktivitas Admin
         </h1>
+        <span className="text-[11px] sm:text-[12px] text-[var(--muted)]">
+          Sinkron otomatis tiap 10 detik
+        </span>
       </div>
 
       <section className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--surface-raised)] shadow-[var(--shadow-card)]">
@@ -114,16 +126,16 @@ export function SuperActivityClient() {
             <SecondaryButton
               size="md"
               onClick={triggerReload}
-              disabled={loading}
+              disabled={fetching}
               aria-label="Muat ulang log aktivitas"
-              icon={<RefreshCw size={15} className={loading ? 'animate-spin' : undefined} />}
+              icon={<RefreshCw size={15} className={fetching ? 'animate-spin' : undefined} />}
             >
               <span className="hidden md:inline">Refresh</span>
             </SecondaryButton>
           </div>
         </div>
 
-        {loading ? (
+        {initialLoading ? (
           <TableSkeleton rows={6} columns={5} />
         ) : errorMsg ? (
           <ErrorState message={errorMsg} onRetry={triggerReload} />

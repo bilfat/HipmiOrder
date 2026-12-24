@@ -372,8 +372,9 @@ describe('admin UI flows', () => {
     );
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    // Click Selesai button -> opens Link Hasil Desain modal
-    fireEvent.click(screen.getByRole('button', { name: /^Selesai$/i }));
+    // Click Selesai button on DSG-2 -> opens Link Hasil Desain modal
+    const selesaiButtons = screen.getAllByRole('button', { name: /^Selesai$/i });
+    fireEvent.click(selesaiButtons[selesaiButtons.length - 1]);
     expect(await screen.findByRole('dialog', { name: /Selesaikan Order DSG-2/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/Link Hasil Desain \(HTTPS\)/i)).toBeInTheDocument();
   });

@@ -92,7 +92,7 @@ export function MekrafDashboardClient() {
     return () => {
       active = false;
     };
-  }, [reloadTick]);
+  }, [formOpen]);
 
   useEffect(() => {
     let active = true;

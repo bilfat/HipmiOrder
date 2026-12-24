@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { Check, Copy, KeyRound, Pencil, Plus } from 'lucide-react';
 import { ADMIN_ROLES, ROLE_LABELS, type AdminRole } from '@/lib/constants';
 import { formatWibDateTime } from '@/lib/time';
+import { useAutoRefresh } from '@/lib/use-auto-refresh';
 import type { UserRow } from '@/types/database';
 import { StatusBadge } from '@/components/ui/badge';
 import { PrimaryButton, SecondaryButton } from '@/components/ui/button';
@@ -20,7 +21,7 @@ export function SuperUsersClient({ currentUserId }: { currentUserId: string }) {
   const { showToast } = useToast();
 
   const [users, setUsers] = useState<UserRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -43,9 +44,13 @@ export function SuperUsersClient({ currentUserId }: { currentUserId: string }) {
   const [reloadTick, setReloadTick] = useState(0);
 
   const triggerReload = useCallback(() => {
-    setLoading(true);
     setReloadTick((t) => t + 1);
   }, []);
+
+  useAutoRefresh(triggerReload, {
+    intervalMs: 10_000,
+    paused: createOpen || Boolean(editTarget) || Boolean(resetLinkModal),
+  });
 
   useEffect(() => {
     let active = true;
@@ -65,7 +70,7 @@ export function SuperUsersClient({ currentUserId }: { currentUserId: string }) {
       })
       .finally(() => {
         if (!active) return;
-        setLoading(false);
+        setInitialLoading(false);
       });
     return () => {
       active = false;
@@ -181,9 +186,14 @@ export function SuperUsersClient({ currentUserId }: { currentUserId: string }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-editorial text-[20px] sm:text-[26px] font-semibold text-[var(--text)]">
-          Kelola Akun Admin
-        </h1>
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h1 className="font-editorial text-[20px] sm:text-[26px] font-semibold text-[var(--text)]">
+            Kelola Akun Admin
+          </h1>
+          <span className="text-[11px] sm:text-[12px] text-[var(--muted)]">
+            Sinkron otomatis tiap 10 detik
+          </span>
+        </div>
         <PrimaryButton
           onClick={() => setCreateOpen(true)}
           icon={<Plus size={16} />}
@@ -194,7 +204,7 @@ export function SuperUsersClient({ currentUserId }: { currentUserId: string }) {
       </div>
 
       <section className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--surface-raised)] shadow-[var(--shadow-card)]">
-        {loading ? (
+        {initialLoading ? (
           <TableSkeleton rows={5} columns={5} />
         ) : errorMsg ? (
           <ErrorState message={errorMsg} onRetry={triggerReload} />

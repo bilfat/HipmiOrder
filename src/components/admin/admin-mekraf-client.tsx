@@ -89,7 +89,24 @@ export function AdminMekrafClient() {
   });
 
   const handleQuickOnProgress = async (row: AdminDesignOrder) => {
+    const prevItems = items;
+    const prevStats = stats;
     setUpdatingId(row.id_design);
+    setItems((curr) =>
+      curr.map((item) =>
+        item.id_design === row.id_design
+          ? { ...item, status: 'On Progress', version: item.version + 1 }
+          : item
+      )
+    );
+    if (stats) {
+      setStats({
+        ...stats,
+        pending: Math.max(0, stats.pending - 1),
+        onProgress: stats.onProgress + 1,
+      });
+    }
+
     try {
       const res = await fetch(`/api/admin/mekraf/${encodeURIComponent(row.id_design)}`, {
         method: 'PATCH',
@@ -102,12 +119,16 @@ export function AdminMekrafClient() {
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
+        setItems(prevItems);
+        setStats(prevStats);
         showToast(json.message ?? 'Gagal memperbarui status order.', 'error');
         return;
       }
       showToast(`Order ${row.id_design} dipindahkan ke On Progress.`);
-      triggerReload();
+      triggerSilentReload();
     } catch {
+      setItems(prevItems);
+      setStats(prevStats);
       showToast('Koneksi bermasalah saat memperbarui status.', 'error');
     } finally {
       setUpdatingId(null);

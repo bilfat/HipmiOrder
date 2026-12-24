@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent } from 'react';
 import { Megaphone, Palette, Search, SearchX } from 'lucide-react';
 import { formatWibDate } from '@/lib/time';
+import { useAutoRefresh } from '@/lib/use-auto-refresh';
 import { PrimaryButton } from '@/components/ui/button';
 import { StatusBadge, UrgentBadge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -55,38 +56,61 @@ export function OrderLookup({ defaultTab = 'mekraf' }: OrderLookupProps) {
     setErrorMsg(null);
   };
 
+  const runLookup = useCallback(
+    async (silent: boolean) => {
+      if (!nim.trim()) return;
+      if (!silent) {
+        setLoading(true);
+        setErrorMsg(null);
+      }
+
+      try {
+        const endpoint =
+          activeTab === 'mekraf' ? '/api/public/mekraf/lookup' : '/api/public/broadcast/lookup';
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nim }),
+        });
+
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+          if (!silent) {
+            setErrorMsg(json.message ?? 'Gagal mencari pengajuan.');
+            setSearched(false);
+          }
+          return;
+        }
+
+        if (activeTab === 'mekraf') {
+          setMekrafResults(json.data ?? []);
+        } else {
+          setBroadcastResults(json.data ?? []);
+        }
+        setSearched(true);
+      } catch {
+        if (!silent) {
+          setErrorMsg('Koneksi bermasalah. Silakan coba lagi.');
+        }
+      } finally {
+        if (!silent) {
+          setLoading(false);
+        }
+      }
+    },
+    [activeTab, nim]
+  );
+
+  useAutoRefresh(() => {
+    void runLookup(true);
+  }, {
+    intervalMs: 10_000,
+    paused: !searched || !nim.trim() || loading,
+  });
+
   const handleSearch = async (e: FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-    setErrorMsg(null);
-
-    try {
-      const endpoint =
-        activeTab === 'mekraf' ? '/api/public/mekraf/lookup' : '/api/public/broadcast/lookup';
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nim }),
-      });
-
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        setErrorMsg(json.message ?? 'Gagal mencari pengajuan.');
-        setSearched(false);
-        return;
-      }
-
-      if (activeTab === 'mekraf') {
-        setMekrafResults(json.data ?? []);
-      } else {
-        setBroadcastResults(json.data ?? []);
-      }
-      setSearched(true);
-    } catch {
-      setErrorMsg('Koneksi bermasalah. Silakan coba lagi.');
-    } finally {
-      setLoading(false);
-    }
+    await runLookup(false);
   };
 
   const currentCount = activeTab === 'mekraf' ? mekrafResults.length : broadcastResults.length;

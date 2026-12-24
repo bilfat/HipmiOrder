@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useAutoRefresh } from '@/lib/use-auto-refresh';
 import {
   Building2,
   CalendarClock,
@@ -59,14 +60,20 @@ const SHORTCUTS = [
 
 export function SuperOverviewClient() {
   const [stats, setStats] = useState<OverviewStats | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
 
-  const retryLoad = () => {
-    setLoading(true);
+  const retryLoad = useCallback(() => {
+    setInitialLoading(true);
     setReloadTick((t) => t + 1);
-  };
+  }, []);
+
+  const triggerSilentReload = useCallback(() => {
+    setReloadTick((t) => t + 1);
+  }, []);
+
+  useAutoRefresh(triggerSilentReload, { intervalMs: 10_000 });
 
   useEffect(() => {
     let active = true;
@@ -86,7 +93,7 @@ export function SuperOverviewClient() {
       })
       .finally(() => {
         if (!active) return;
-        setLoading(false);
+        setInitialLoading(false);
       });
     return () => {
       active = false;
@@ -95,11 +102,16 @@ export function SuperOverviewClient() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-editorial text-[20px] sm:text-[26px] font-semibold leading-tight text-[var(--text)]">
-        Super Admin
-      </h1>
+      <div className="flex flex-wrap items-baseline gap-3">
+        <h1 className="font-editorial text-[20px] sm:text-[26px] font-semibold leading-tight text-[var(--text)]">
+          Super Admin
+        </h1>
+        <span className="text-[11px] sm:text-[12px] text-[var(--muted)]">
+          Sinkron otomatis tiap 10 detik
+        </span>
+      </div>
 
-      {loading ? (
+      {initialLoading ? (
         <StatCardsSkeleton />
       ) : errorMsg || !stats ? (
         <ErrorState message={errorMsg ?? undefined} onRetry={retryLoad} />
