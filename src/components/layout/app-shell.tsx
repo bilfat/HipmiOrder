@@ -30,7 +30,7 @@ export function AppShell({ initialUser, children, renderLookupModal }: AppShellP
 
   return (
     <ToastProvider>
-      <div className="mx-auto w-full max-w-[1600px] overflow-x-clip px-3 pt-3 pb-10 sm:px-5 sm:pt-4 lg:px-6">
+      <div className="mx-auto flex min-h-dvh w-full max-w-[1600px] flex-col overflow-x-clip px-3 pt-3 pb-10 sm:px-5 sm:pt-4 lg:px-6">
         <BrandHeader
           user={initialUser}
           activePath={pathname}
@@ -38,7 +38,7 @@ export function AppShell({ initialUser, children, renderLookupModal }: AppShellP
           onLogout={handleLogout}
           loggingOut={loggingOut}
         />
-        <main className="mt-5 min-w-0 w-full">{children}</main>
+        <main className="mt-5 flex w-full min-w-0 flex-1 flex-col">{children}</main>
       </div>
       {renderLookupModal ? renderLookupModal({ open: lookupOpen, onClose: () => setLookupOpen(false) }) : null}
     </ToastProvider>

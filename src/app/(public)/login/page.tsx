@@ -25,8 +25,8 @@ export default async function LoginPage({
         : null;
 
   return (
-    <div className="mx-auto mt-6 max-w-[460px]">
-      <section className="rounded-[26px] border border-[var(--border)] bg-[var(--surface-raised)] p-6 sm:p-7 shadow-[var(--shadow-card)]">
+    <div className="flex flex-1 items-center justify-center py-4 sm:py-8">
+      <section className="w-full max-w-[440px] rounded-[26px] border border-[var(--border)] bg-[var(--surface-raised)] p-5 sm:p-7 shadow-[var(--shadow-card)]">
         <div className="mb-5 flex items-center gap-3">
           <Image
             src="/brand/logo_arthakarsa.png"
@@ -40,7 +40,7 @@ export default async function LoginPage({
               Masuk Admin
             </h1>
             <p className="text-[12px] sm:text-[12.5px] text-[var(--muted)]">
-              Gunakan email dan password akun admin yang terdaftar.
+              Masuk menggunakan akun HIPMI Central yang memiliki akses admin.
             </p>
           </div>
         </div>

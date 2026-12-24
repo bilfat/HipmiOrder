@@ -20,8 +20,8 @@ export default async function ResetPasswordPage() {
         role: admin.role,
       }}
     >
-      <div className="mx-auto mt-6 max-w-[460px]">
-        <section className="rounded-[26px] border border-[var(--border)] bg-[var(--surface-raised)] p-6 sm:p-7 shadow-[var(--shadow-card)]">
+      <div className="flex flex-1 items-center justify-center py-4 sm:py-8">
+        <section className="w-full max-w-[440px] rounded-[26px] border border-[var(--border)] bg-[var(--surface-raised)] p-5 sm:p-7 shadow-[var(--shadow-card)]">
           <h1 className="font-editorial text-[19px] sm:text-[22px] font-semibold leading-tight text-[var(--text)]">
             Atur Password Admin
           </h1>
