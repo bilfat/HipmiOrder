@@ -61,15 +61,6 @@ export async function POST(req: NextRequest) {
       throw new AppError('INVALID_CREDENTIALS', 401, INVALID_LOGIN_MESSAGE);
     }
 
-    await adminDb.from('activity_log').insert({
-      actor_user_id: profile.id,
-      email_admin: profile.email,
-      module: 'AUTH',
-      order_id: profile.id,
-      action: 'LOGIN_SUCCESS',
-      new_value: { role: profile.role },
-    });
-
     return jsonOk({
       user: {
         id: profile.id,

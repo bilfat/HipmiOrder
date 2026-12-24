@@ -14,7 +14,6 @@ import { AdminBroadcastClient } from '@/components/admin/admin-broadcast-client'
 import { AdminMekrafClient } from '@/components/admin/admin-mekraf-client';
 import { DesignDetailModal } from '@/components/admin/design-detail-modal';
 import { BroadcastDetailModal } from '@/components/admin/broadcast-detail-modal';
-import { SuperUsersClient } from '@/components/admin/super-users-client';
 
 describe('admin UI flows', () => {
   beforeEach(() => {
@@ -192,85 +191,6 @@ describe('admin UI flows', () => {
     expect(screen.queryByRole('button', { name: /Tandai Published/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Tolak$/i })).not.toBeInTheDocument();
     expect(screen.getByText(/Pengaju boleh mengirim sendiri pesan ini ke grup WA/i)).toBeInTheDocument();
-  });
-
-  it('SuperUsersClient shows one-time resetLink modal after create and prevents editing email', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          success: true,
-          data: [
-            {
-              id: 'u-1',
-              auth_user_id: 'a-1',
-              email: 'mekraf@arthakarsa.org',
-              nama: 'Mekraf Lead',
-              role: 'ADMIN_MEKRAF',
-              active: true,
-              created_at: '2026-12-18T05:00:00Z',
-              updated_at: '2026-12-18T05:00:00Z',
-            },
-          ],
-        }),
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 201,
-        json: async () => ({
-          success: true,
-          data: {
-            user: {
-              id: 'u-2',
-              auth_user_id: 'a-2',
-              email: 'bc@arthakarsa.org',
-              nama: 'BC Lead',
-              role: 'ADMIN_BC',
-              active: true,
-              created_at: '2026-12-18T05:00:00Z',
-              updated_at: '2026-12-18T05:00:00Z',
-            },
-            resetLink: 'https://supabase.co/auth/v1/verify?token=ONE_TIME_LINK',
-          },
-        }),
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          success: true,
-          data: [],
-        }),
-      });
-    vi.stubGlobal('fetch', fetchMock);
-
-    render(<SuperUsersClient currentUserId="u-super" />);
-
-    expect(await screen.findByText('Mekraf Lead')).toBeInTheDocument();
-
-    // Open Edit modal on u-1 and ensure email is NOT an editable input
-    fireEvent.click(screen.getByRole('button', { name: /Edit Mekraf Lead/i }));
-    expect(screen.queryByLabelText(/^Email Admin/i)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /^Batal$/i }));
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: /Edit Akun/i })).not.toBeInTheDocument()
-    );
-
-    // Open Create modal and submit
-    fireEvent.click(screen.getByRole('button', { name: /Tambah Akun Admin/i }));
-    fireEvent.change(screen.getByLabelText(/^Email Admin/i), {
-      target: { value: 'bc@arthakarsa.org' },
-    });
-    fireEvent.change(screen.getByLabelText(/^Nama Admin/i), {
-      target: { value: 'BC Lead' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /Buat Akun/i }));
-
-    expect(
-      await screen.findByDisplayValue('https://supabase.co/auth/v1/verify?token=ONE_TIME_LINK')
-    ).toBeInTheDocument();
   });
 
   it('AdminMekrafClient displays full submitter data in table, transitions Pending -> On Progress directly, and opens link modal for Selesai', async () => {

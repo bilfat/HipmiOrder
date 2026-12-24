@@ -35,8 +35,6 @@ import { PATCH as patchAdminMekraf } from '@/app/api/admin/mekraf/[id]/route';
 import { GET as getAdminBroadcast } from '@/app/api/admin/broadcast/route';
 import { PATCH as patchAdminBroadcast } from '@/app/api/admin/broadcast/[id]/route';
 import { GET as getSuperOverview } from '@/app/api/admin/super/overview/route';
-import { POST as postSuperUser } from '@/app/api/admin/super/users/route';
-import { PATCH as patchSuperUser } from '@/app/api/admin/super/users/[id]/route';
 import { PATCH as patchKompartemen } from '@/app/api/admin/super/kompartemen/[id]/route';
 
 function setSessionRole(role: 'ADMIN_MEKRAF' | 'ADMIN_BC' | 'SUPER_ADMIN') {
@@ -192,44 +190,17 @@ describe('admin and super admin APIs', () => {
     expect(conflictJson.code).toBe('SLOT_CONFLICT');
   });
 
-  it('Super Admin user provisioning returns one-time resetLink without logging secrets, blocks email edit, and toggles kompartemen', async () => {
+  it('Super Admin can toggle kompartemen', async () => {
     const superAdmin = setSessionRole('SUPER_ADMIN');
-    const insertedLogs: unknown[] = [];
 
     mockAdminFrom.mockImplementation((table: string) => {
       if (table === 'users') {
         return {
           select: () => ({
-            eq: (col: string) => ({
-              maybeSingle: async () =>
-                col === 'auth_user_id'
-                  ? { data: superAdmin, error: null }
-                  : { data: null, error: null },
+            eq: () => ({
+              maybeSingle: async () => ({ data: superAdmin, error: null }),
             }),
           }),
-          insert: () => ({
-            select: () => ({
-              single: async () => ({
-                data: {
-                  id: 'u-new',
-                  auth_user_id: 'auth-new',
-                  email: 'baru@arthakarsa.org',
-                  nama: 'Admin Baru',
-                  role: 'ADMIN_MEKRAF',
-                  active: true,
-                },
-                error: null,
-              }),
-            }),
-          }),
-        };
-      }
-      if (table === 'activity_log') {
-        return {
-          insert: async (payload: unknown) => {
-            insertedLogs.push(payload);
-            return { error: null };
-          },
         };
       }
       if (table === 'master_kompartemen') {
@@ -257,50 +228,6 @@ describe('admin and super admin APIs', () => {
       return {};
     });
 
-    mockAuthAdminCreateUser.mockResolvedValueOnce({
-      data: { user: { id: 'auth-new', email: 'baru@arthakarsa.org' } },
-      error: null,
-    });
-    mockAuthAdminGenerateLink.mockResolvedValueOnce({
-      data: {
-        properties: {
-          hashed_token: 'SECRET_TOKEN',
-          action_link: 'https://mlyboyadmpugzrsazafs.supabase.co/auth/v1/verify?token=SECRET_TOKEN',
-        },
-      },
-      error: null,
-    });
-
-    const createReq = new NextRequest('http://localhost/api/admin/super/users', {
-      method: 'POST',
-      body: JSON.stringify({
-        email: 'baru@arthakarsa.org',
-        nama: 'Admin Baru',
-        role: 'ADMIN_MEKRAF',
-      }),
-    });
-    const createRes = await postSuperUser(createReq);
-    const createJson = await createRes.json();
-    expect(createRes.status).toBe(201);
-    expect(createJson.data.resetLink).toContain('SECRET_TOKEN');
-    expect(JSON.stringify(insertedLogs)).not.toContain('SECRET_TOKEN');
-
-    // Reject email mutation in PATCH
-    const emailEditReq = new NextRequest('http://localhost/api/admin/super/users/u-new', {
-      method: 'PATCH',
-      body: JSON.stringify({
-        email: 'ubah@arthakarsa.org',
-        nama: 'Admin Baru',
-        role: 'ADMIN_MEKRAF',
-        active: true,
-      }),
-    });
-    const emailEditRes = await patchSuperUser(emailEditReq, {
-      params: Promise.resolve({ id: 'u-new' }),
-    });
-    expect(emailEditRes.status).toBe(400);
-
-    // Toggle kompartemen
     const toggleReq = new NextRequest('http://localhost/api/admin/super/kompartemen/k-1', {
       method: 'PATCH',
       body: JSON.stringify({ active: false }),

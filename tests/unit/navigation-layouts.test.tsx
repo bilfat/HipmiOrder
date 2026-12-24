@@ -65,14 +65,12 @@ describe('responsive navigation & admin sidebar', () => {
     ]);
     expect(superSections[1].items.map((i) => i.href)).toEqual([
       '/admin/super',
-      '/admin/super/users',
       '/admin/super/kompartemen',
-      '/admin/super/activity',
     ]);
   });
 
   it('AdminShell renders persistent desktop sidebar with active route and mobile menu drawer', () => {
-    mockPathname = '/admin/super/users';
+    mockPathname = '/admin/super/kompartemen';
     render(
       <AdminShell
         initialUser={{
@@ -82,7 +80,7 @@ describe('responsive navigation & admin sidebar', () => {
           role: 'SUPER_ADMIN',
         }}
       >
-        <div>Konten Super Users</div>
+        <div>Konten Kompartemen</div>
       </AdminShell>
     );
 
@@ -92,10 +90,10 @@ describe('responsive navigation & admin sidebar', () => {
     const main = screen.getByRole('main');
     expect(main.className).toContain('lg:overflow-y-auto');
     expect(main.className).toContain('lg:h-full');
-    expect(screen.getByText('Konten Super Users')).toBeInTheDocument();
+    expect(screen.getByText('Konten Kompartemen')).toBeInTheDocument();
 
-    const activeUserLink = screen.getByRole('link', { name: /Kelola Akun Admin/i });
-    expect(activeUserLink).toHaveAttribute('aria-current', 'page');
+    const activeKompLink = screen.getByRole('link', { name: /Kelola Kompartemen/i });
+    expect(activeKompLink).toHaveAttribute('aria-current', 'page');
 
     const ringkasanLink = screen.getByRole('link', { name: /Ringkasan/i });
     expect(ringkasanLink).not.toHaveAttribute('aria-current', 'page');

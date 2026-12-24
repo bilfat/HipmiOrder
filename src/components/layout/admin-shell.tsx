@@ -8,7 +8,6 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Building2,
   CalendarClock,
-  History,
   LogOut,
   Megaphone,
   Menu,
@@ -16,7 +15,6 @@ import {
   PencilRuler,
   ScanSearch,
   ShieldCheck,
-  Users,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -76,22 +74,10 @@ export function getAdminSidebarSections(role: AdminRole): SidebarSection[] {
           match: (path) => path === '/admin/super',
         },
         {
-          href: '/admin/super/users',
-          label: 'Kelola Akun Admin',
-          icon: Users,
-          match: (path) => path.startsWith('/admin/super/users'),
-        },
-        {
           href: '/admin/super/kompartemen',
           label: 'Kelola Kompartemen',
           icon: Building2,
           match: (path) => path.startsWith('/admin/super/kompartemen'),
-        },
-        {
-          href: '/admin/super/activity',
-          label: 'Log Aktivitas',
-          icon: History,
-          match: (path) => path.startsWith('/admin/super/activity'),
         },
       ],
     });

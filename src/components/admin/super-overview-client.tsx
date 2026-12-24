@@ -8,11 +8,9 @@ import {
   CalendarClock,
   ClipboardCheck,
   Clock3,
-  History,
   Layers,
   Megaphone,
   PencilRuler,
-  Users,
 } from 'lucide-react';
 import { ErrorState } from '@/components/ui/error-state';
 import { StatCardsSkeleton } from '@/components/ui/skeleton';
@@ -39,22 +37,10 @@ const SHORTCUTS = [
     icon: CalendarClock,
   },
   {
-    href: '/admin/super/users',
-    title: 'Kelola Akun Admin',
-    desc: 'Tambah akun, ubah role, aktif/nonaktif, dan buat link reset password.',
-    icon: Users,
-  },
-  {
     href: '/admin/super/kompartemen',
     title: 'Kelola Kompartemen',
     desc: 'Atur master daftar kompartemen aktif pada form Order Mekraf.',
     icon: Building2,
-  },
-  {
-    href: '/admin/super/activity',
-    title: 'Log Aktivitas',
-    desc: 'Audit riwayat perubahan status, jadwal, akun, dan kompartemen.',
-    icon: History,
   },
 ] as const;
 

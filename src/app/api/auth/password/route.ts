@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { ROLE_DEFAULT_ROUTES } from '@/lib/constants';
 import { requireAdmin } from '@/server/auth/guards';
 import { AppError, jsonError, jsonOk } from '@/server/http/errors';
-import { getSupabaseAdmin } from '@/server/supabase/admin';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 
 const passwordSchema = z.object({
@@ -28,15 +27,6 @@ export async function POST(req: NextRequest) {
         error.message || 'Gagal memperbarui password.'
       );
     }
-
-    const adminDb = getSupabaseAdmin();
-    await adminDb.from('activity_log').insert({
-      actor_user_id: admin.id,
-      email_admin: admin.email,
-      module: 'AUTH',
-      order_id: admin.id,
-      action: 'PASSWORD_UPDATED',
-    });
 
     return jsonOk(
       { redirectTo: ROLE_DEFAULT_ROUTES[admin.role] },

@@ -44,11 +44,7 @@ vi.mock('@/server/supabase/admin', async (importOriginal) => {
 import { getSupabasePublishableKey, getSupabaseSecretKey, getSupabaseUrl } from '@/server/supabase/admin';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 import { withIdempotency } from '@/server/security/idempotency';
-import {
-  createAdminUser,
-  generateAdminPasswordResetLink,
-  getSuperAdminOverview,
-} from '@/server/services/super-admin-service';
+import { getSuperAdminOverview } from '@/server/services/super-admin-service';
 import { BroadcastOrderFormModal } from '@/components/forms/broadcast-order-form';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
@@ -56,91 +52,6 @@ const ROOT = path.resolve(import.meta.dirname, '../..');
 describe('code review critical & important fixes', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-  });
-
-  it('Critical #1: createAdminUser and reset link build token_hash callback URLs instead of implicit action_link', async () => {
-    mockAdminFrom.mockImplementation((table: string) => {
-      if (table === 'users') {
-        return {
-          select: () => ({
-            eq: () => ({
-              maybeSingle: async () => ({ data: null, error: null }),
-            }),
-          }),
-          insert: () => ({
-            select: () => ({
-              single: async () => ({
-                data: {
-                  id: 'u-new',
-                  auth_user_id: 'auth-new',
-                  email: 'baru@arthakarsa.org',
-                  nama: 'Baru',
-                  role: 'ADMIN_MEKRAF',
-                  active: true,
-                },
-                error: null,
-              }),
-            }),
-          }),
-        };
-      }
-      return { insert: async () => ({ error: null }) };
-    });
-
-    mockCreateUser.mockResolvedValueOnce({
-      data: { user: { id: 'auth-new', email: 'baru@arthakarsa.org' } },
-      error: null,
-    });
-    mockGenerateLink.mockResolvedValueOnce({
-      data: {
-        properties: {
-          hashed_token: 'HASHED_TOKEN_123',
-          action_link: 'https://proj.supabase.co/auth/v1/verify?token=RAW#access_token=IMPLICIT',
-        },
-      },
-      error: null,
-    });
-
-    const created = await createAdminUser(
-      { id: 'actor-1', authUserId: 'a-1', email: 'super@arthakarsa.org', nama: 'Super', role: 'SUPER_ADMIN' },
-      { email: 'baru@arthakarsa.org', nama: 'Baru', role: 'ADMIN_MEKRAF' }
-    );
-
-    expect(created.resetLink).toContain('/auth/callback?token_hash=HASHED_TOKEN_123');
-    expect(created.resetLink).toContain('type=recovery');
-    expect(created.resetLink).toContain('next=%2Freset-password');
-    expect(created.resetLink).not.toContain('access_token');
-
-    mockAdminFrom.mockImplementation((table: string) => {
-      if (table === 'users') {
-        return {
-          select: () => ({
-            eq: () => ({
-              maybeSingle: async () => ({
-                data: { id: 'u-new', email: 'baru@arthakarsa.org', active: true },
-                error: null,
-              }),
-            }),
-          }),
-        };
-      }
-      return { insert: async () => ({ error: null }) };
-    });
-    mockGenerateLink.mockResolvedValueOnce({
-      data: {
-        properties: {
-          hashed_token: 'HASHED_RESET_456',
-          action_link: 'https://proj.supabase.co/auth/v1/verify?token=RAW',
-        },
-      },
-      error: null,
-    });
-
-    const reset = await generateAdminPasswordResetLink(
-      { id: 'actor-1', authUserId: 'a-1', email: 'super@arthakarsa.org', nama: 'Super', role: 'SUPER_ADMIN' },
-      'u-new'
-    );
-    expect(reset.resetLink).toContain('/auth/callback?token_hash=HASHED_RESET_456');
   });
 
   it('Important #1: security hardening migration revokes PUBLIC/anon/authenticated EXECUTE on RPCs', () => {
